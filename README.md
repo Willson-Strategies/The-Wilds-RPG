@@ -15,9 +15,12 @@ Nothing to install. It runs in any modern browser on a computer or phone. Each p
 | `js/` | The game, one file per area: `battle-engine.js` (attacks, spells, ailments), `dice.js`, `castle.js`, `party-gear.js`, `events.js`, `bosses.js` and so on. |
 | `data/game-data.js` | Classes, monsters and weapons: the numbers from the rules Sheet. |
 | `data/art.js` | Where each picture lives. |
+| `data/map-road.js` | The Old Road's map: one letter per tile, and where each place and monster group stands. |
+| `art/overworld/` | The open world's pictures: the ground, scenery, castle and walking heroes. Replace any PNG with one of the same size and layout to change the look. |
 | `art/` | Item and spell icons (with wear stages), class portraits, full-body art, monsters, camp scenes. |
 | `audio/` | Music and sound effects. |
 | `tests/check.py` | Automatic checks run before every change. |
+| `tools/make_overworld_art.py` | Draws the starter overworld pictures and map. Running it again overwrites them. |
 | `tools/build.py` | Bundles everything into one page for the Claude preview. |
 
 ## Rules

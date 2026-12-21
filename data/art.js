@@ -279,3 +279,32 @@ const CAMP = [
  "art/camp/camp-1.png",
  "art/camp/camp-2.png"
 ];   // campfire scene frames
+/* The open world (Build 121): the ground, everything standing on it, and one walking sheet per class. */
+const OVERWORLD = {
+ "ground": "art/overworld/road-ground.png",
+ "bandit": "art/overworld/bandit.png",
+ "boots": "art/overworld/boots.png",
+ "cairn": "art/overworld/cairn.png",
+ "campfire": "art/overworld/campfire.png",
+ "cart": "art/overworld/cart.png",
+ "castle": "art/overworld/castle.png",
+ "chest": "art/overworld/chest.png",
+ "gallows": "art/overworld/gallows.png",
+ "gibbet": "art/overworld/gibbet.png",
+ "hero-cleric": "art/overworld/hero-cleric.png",
+ "hero-dwarf": "art/overworld/hero-dwarf.png",
+ "hero-elf": "art/overworld/hero-elf.png",
+ "hero-fighter": "art/overworld/hero-fighter.png",
+ "hero-magic-user": "art/overworld/hero-magic-user.png",
+ "hero-thief": "art/overworld/hero-thief.png",
+ "milestone": "art/overworld/milestone.png",
+ "oak": "art/overworld/oak.png",
+ "ruts": "art/overworld/ruts.png",
+ "shrine": "art/overworld/shrine.png",
+ "signpost": "art/overworld/signpost.png",
+ "skulls": "art/overworld/skulls.png",
+ "splitstone": "art/overworld/splitstone.png",
+ "thicket": "art/overworld/thicket.png",
+ "thorns": "art/overworld/thorns.png",
+ "trees": "art/overworld/trees.png"
+};
