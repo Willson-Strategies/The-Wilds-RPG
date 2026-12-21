@@ -192,7 +192,7 @@ function tryFlee(h) {
   if (R(100) > fleeChance()) { addLog(`<span class="miss">${esc(h.name)} looks for a way out, but the enemy cuts off the retreat.</span>`); return false; }
   const B = S.battle; B.over = 'fled';
   S.party.forEach(x => { if (x.drained) { x.st.STR += x.drained; x.drained = 0; } ['SLEEP', 'ENTANGLED', 'SHOCK', 'WARD', 'RESIST'].forEach(k => delete x.status[k]); });
-  S.lastResult = `<div class="sys">The party fled from battle.</div>`; S.battle = null; scheduleEnc(); save();
+  S.lastResult = `<div class="sys">The party fled from battle.</div>`; S.battle = null; if (S.ow) S.ow.fled = true; scheduleEnc(); save();
   const back = S.returning; S.returning = false;
   modal(`<h2>Escaped</h2><p>${esc(h.name)} spots a gap and the party breaks away, leaving the fight behind. No experience or loot is won from a battle you flee.</p><div class="row"><button class="btn red" data-close>${back ? 'Continue to the castle' : 'Onward'}</button></div>`,
     () => { if (back) { S.loc = 'castle'; castleTab = 'square'; restAll(); } save(); go(); });

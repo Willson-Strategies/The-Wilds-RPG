@@ -9,6 +9,7 @@ function passTime(min, wild = true) {
   S.clock += min;
 }
 function screenWild() {
+  if (MAPS[S.region]) return screenMap();   // areas with a map are walked (js/overworld.js)
   const r = region();
   $('#app').innerHTML = header() + `<div class="main"><div class="parch panel">
     <h2>${r.name}</h2><p class="sub">Level ${r.lvl} ${r.kind === 'cave' ? 'caves' : 'wilderness'}</p>
@@ -23,6 +24,9 @@ function screenWild() {
   </div>${roster()}</div>`;
   wireSheets();
   $('#explore').onclick = explore;
+  wireWildButtons();
+}
+function wireWildButtons() {   // Make camp and Return to the castle, shared with the open world
   $('#camp').onclick = () => { enterCamp(); };
   $('#home').onclick = () => {
     passTime(30);

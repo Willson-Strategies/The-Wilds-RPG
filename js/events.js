@@ -1,6 +1,6 @@
-/* ---------------- road events ----------------
-   On the Old Road, Explore first rolls a D100: 1-20 the slain bandit (once per game), 21-40 a piece of
-   Old Road lore. Anything else, or a used-up event, means the road brings a fight as usual. */
+/* ---------------- area events ----------------
+   On the Old Road every event is a real place on the map (data/map-road.js); js/overworld.js opens them when the party walks up.
+   In Bramblewood, which has no map yet, Explore still rolls for them. */
 const ROAD_LORE = [
   'A toppled milestone, its carving worn almost smooth: CASTLE · XII LEAGUES. Beneath it, scratched in a shaking hand: <i>Do not stop after dark.</i>',
   'An iron gibbet creaks above the road. The crows took whoever hung there long ago. A brass plate, green with age, reads: <i>FOR THE CRIME OF LEAVING.</i>',
@@ -80,28 +80,14 @@ const STASH_TEXT = [
   ['Under the Old Oak', 'Beneath a fallen oak, wedged between its roots, sits a strongbox wrapped in rotted sacking. Someone hid this with care, and never came back for it.'],
   ['A Disturbed Cairn', 'A cairn of stones by the roadside has been picked at. Under the topmost rocks lies a little iron-banded coffer, its lid held shut with twine.'],
 ];
-function explore() {
-  S.events = S.events || {};
-  const roll = S.region === 'road' || S.region === 'wood' ? R(100) : 100;
-  if (roll <= 20 && !S.events.bandit && S.region === 'road') { S.events.bandit = true; passTime(15); S.event = {id: 'bandit'}; save(); return screenEvent(); }
-  S.uniquesFound = S.uniquesFound || [];
+function explore() {   // the Explore button, for areas that have no map to walk yet
+  if (MAPS[S.region]) return go();   // on a map, "Carry on" simply puts the party back on its feet
+  S.events = S.events || {}; S.uniquesFound = S.uniquesFound || [];
   if (S.region === 'wood') {
-    const k = roll > 20 && roll <= 60 ? nextWoodLore() : null;   // 40% of Bramblewood explores, while there is lore left to tell
+    const roll = R(100), k = roll > 20 && roll <= 60 ? nextWoodLore() : null;   // 40% of Bramblewood explores, while there is lore left to tell
     // Every entry told and the party still out here: 40% of explores, they feel they are being followed (until they go home to Marmillian)
     if (!k && roll > 20 && roll <= 60 && S.events.woodBossDue && !S.events.woodHome) { passTime(15); S.event = {id: 'followed'}; save(); return screenEvent(); }
     if (k) { S.woodLore = S.woodLore || []; S.woodLore.push(k); if (k === WOOD_LORE_LAST) S.events.woodBossDue = true; passTime(20); S.event = {id: 'woodlore', k}; save(); return screenEvent(); }
-    const m = Math.max(1, S.nextEnc - S.clock); passTime(m); return startBattle();
-  }
-  S.loreEver = [...new Set([...(S.loreEver || []), ...(S.loreSeen || [])])];   // lore seen before this was tracked still counts
-  // Boss: the Beastman encampment. Once 7 different Old Road lore entries have been seen and a hero is level 2+, 15% of explores.
-  if (S.region === 'road' && !S.events.beastcamp && (S.loreEver || []).length >= 7 && S.party.some(h => h.level >= 2) && R(100) <= 15) { passTime(15); S.event = {id: 'beastcamp'}; save(); return screenEvent(); }
-  if (roll > 40 && roll <= 48 && !S.events.chest && !S.uniquesFound.includes("Beggar's Guile") && S.party.some(h => h.cls === 'Thief')) { passTime(10); S.event = {id: 'chest'}; save(); return screenEvent(); }
-  if (roll > 48 && roll <= 58 && (S.events.stash || 0) < 3) { passTime(10); S.event = {id: 'stash', v: S.events.stash || 0}; save(); return screenEvent(); }
-  if (roll > 20 && roll <= 40) {
-    S.loreSeen = S.loreSeen || [];
-    if (S.loreSeen.length >= ROAD_LORE.length) S.loreSeen = [];
-    const left = ROAD_LORE.map((_, i) => i).filter(i => !S.loreSeen.includes(i)), n = left[Math.floor(Math.random() * left.length)];
-    S.loreSeen.push(n); S.loreEver = S.loreEver || []; if (!S.loreEver.includes(n)) S.loreEver.push(n); passTime(20); S.event = {id: 'lore', n}; save(); return screenEvent();
   }
   const m = Math.max(1, S.nextEnc - S.clock); passTime(m); startBattle();
 }
@@ -170,7 +156,7 @@ function screenStash() {
   if (E.gold === undefined) {
     $('#app').innerHTML = evShell(title, `<p class="lead">${text}</p>`, `<button class="btn red" id="evOpen">Open it</button><button class="btn" id="evLeave">Leave it and move on</button>`);
     startScroll();
-    $('#evOpen').onclick = () => { S.events.stash = (S.events.stash || 0) + 1; E.gold = Math.random() < .1 ? 0 : 49 + R(118); S.gold += E.gold; save(); screenStash(); };
+    $('#evOpen').onclick = () => { owStashes().push(E.v); S.events.stash = (S.events.stash || 0) + 1; E.gold = Math.random() < .1 ? 0 : 49 + R(118); S.gold += E.gold; save(); screenStash(); };
     $('#evLeave').onclick = () => { done(); save(); explore(); };
     return;
   }
