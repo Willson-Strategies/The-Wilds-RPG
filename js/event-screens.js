@@ -27,18 +27,18 @@ function screenEvent() {
   const done = () => { S.event = null; };
   if (E.id === 'bandit') {
     $('#evTake').onclick = () => {
-      done(); S.gold += 100; S.lastResult = '<div class="hit">You pocket 100 GP from the bandit\'s body.</div>'; save();
+      done(); S.events.bandit = true; S.gold += 100; S.lastResult = '<div class="hit">You pocket 100 GP from the bandit\'s body.</div>'; save();
       if (Math.random() < .5) startBattle(false, {foes: ['Giant Boar'], noFlee: true, intro: ['The killer returns!', 'A huge boar, tusks still red, bursts from the trampled undergrowth. It has come back for its kill, and for you.']});
       else { modal(`<h2>100 Gold</h2><p>You gather the gold and jewels and slip away before whatever did this comes back.</p><div class="row"><button class="btn red" data-close>Onward</button></div>`, () => go()); }
     };
     $('#evLeave').onclick = () => { done(); save(); explore(); };
   } else {
     $('#evOn').onclick = () => { done(); save(); explore(); };
-    $('#evCamp').onclick = () => { done(); S.loc = 'camp'; S.rest = null; S.party.forEach(h => Object.values(h.equip).forEach(it => it && (it.shown = wearH(it)))); save(); go(); };
+    $('#evCamp').onclick = () => { done(); enterCamp(); };
     $('#evHome').onclick = () => { done(); save(); go(); $('#home').click(); };
   }
 }
-/* A trapped chest on the Old Road (8% of explores, until opened). Opening it springs a blade trap on the whole
+/* A trapped chest beside the Old Road (only seen with a Thief in the party, until opened). Opening it springs a blade trap on the whole
    party (3 damage each, never fatal) and yields the Thief's unique dagger, Beggar's Guile. */
 function screenChest(opened) {
   const done = () => { S.event = null; };

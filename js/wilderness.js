@@ -9,6 +9,7 @@ function passTime(min, wild = true) {
   S.clock += min;
 }
 function screenWild() {
+  if (MAPS[S.region]) return screenMap();   // areas with a map are walked (js/overworld.js)
   const r = region();
   $('#app').innerHTML = header() + `<div class="main"><div class="parch panel">
     <h2>${r.name}</h2><p class="sub">Level ${r.lvl} ${r.kind === 'cave' ? 'caves' : 'wilderness'}</p>
@@ -23,12 +24,15 @@ function screenWild() {
   </div>${roster()}</div>`;
   wireSheets();
   $('#explore').onclick = explore;
-  $('#camp').onclick = () => { S.loc = 'camp'; S.rest = null; S.party.forEach(h => Object.values(h.equip).forEach(it => it && (it.shown = wearH(it)))); save(); go(); };
+  wireWildButtons();
+}
+function wireWildButtons() {   // Make camp and Return to the castle, shared with the open world
+  $('#camp').onclick = () => { enterCamp(); };
   $('#home').onclick = () => {
     passTime(30);
     // After the sealed caves (lore entry 12), the Beastman Warlord blocks the way home from Bramblewood until he is beaten.
     if (S.region === 'wood' && S.events && S.events.woodBossDue && !S.events.warlordWon) { S.returning = true; S.event = {id: 'warlord'}; save(); return screenEvent(); }
-    if (Math.random() < .5) { S.returning = true; startBattle(); return; }
+    if (Math.random() < (MAPS[S.region] ? OW_HOMEWARD : .5)) { S.returning = true; startBattle(); return; }
     S.loc = 'castle'; castleTab = 'square'; restAll(); S.lastResult = ''; save(); go();
   };
 }
