@@ -35,7 +35,7 @@ function makeFoe(m, i) { return {id: 'm' + i, name: m.name, label: m.name, type:
 function startBattle(ambush = false, opts = {}) {
   stopTimers();
   const r = region();
-  const picked = opts.foes ? opts.foes.map((n, i) => makeFoe(DATA.monsters.find(m => m.name === n), i)) : pickMonsters(r);
+  const picked = opts.picked ? opts.picked : opts.foes ? opts.foes.map((n, i) => makeFoe(DATA.monsters.find(m => m.name === n), i)) : pickMonsters(r);
   if (opts.boss === 'beastcamp') picked.forEach(f => { f.hit += 1; f.hp = f.max = Math.ceil(f.max * 1.5); });   // the encampment's Beastmen: +1 to hit, +50% HP
   if (opts.foes) { const cnt = {}, seen = {}; picked.forEach(m => cnt[m.name] = (cnt[m.name] || 0) + 1); picked.forEach(m => { if (cnt[m.name] > 1) { seen[m.name] = (seen[m.name] || 0) + 1; m.label = m.name + ' ' + 'ABCDEF'[seen[m.name] - 1]; } }); }
   const seenN = new Set(); S.lastFoes = picked.filter(f => !seenN.has(f.name) && seenN.add(f.name)).map(f => ({name: f.name, type: f.type, lvl: f.lvl, ac: f.ac, hit: f.hit, dmg: f.dmg, attacks: f.attacks, special: f.special}));

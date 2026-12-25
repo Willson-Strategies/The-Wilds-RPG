@@ -6,7 +6,7 @@ function img(name, stage = 0, cls = 'ico') { const a = ICON[name]; if (!a) retur
 const fmtClock = m => { const d = Math.floor(m / 1440) + 1, h = Math.floor(m % 1440 / 60), mi = m % 60; return `Day ${d}, ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`; };
 function header() {
   const loc = S.loc === 'castle' ? 'The Castle' : S.loc === 'camp' ? 'Camp, ' + region().name : region().name;
-  return `<header class="bar"><h1>Base Line</h1><div class="meta"><span>${esc(loc)}</span><span>${fmtClock(S.clock)}</span><span>Gold <b>${S.gold} GP</b></span><span>Party level <b>${avgLevel()}</b></span></div><button class="btn small" id="musicbtn" style="margin-left:auto" aria-pressed="${musicOn}">♪ Sound ${musicOn ? 'on' : 'off'}</button><button class="btn small" id="questsbtn">Quests</button></header>`;
+  return `<header class="bar"><h1>Base Line</h1><div class="meta"><span>${esc(loc)}</span><span id="clock">${fmtClock(S.clock)}</span><span>Gold <b>${S.gold} GP</b></span><span>Party level <b>${avgLevel()}</b></span></div><button class="btn small" id="musicbtn" style="margin-left:auto" aria-pressed="${musicOn}">♪ Sound ${musicOn ? 'on' : 'off'}</button><button class="btn small" id="questsbtn">Quests</button></header>`;
 }
 function askNewParty() {
   const el = modal(`<h2>Raise a New Party?</h2><p>Your current party, gold and gear will be lost for good.</p><div class="row"><button class="btn red" id="confirmnew">Start over</button><button class="btn" data-close>Keep playing</button></div>`);

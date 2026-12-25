@@ -3,6 +3,31 @@
 Newest first. One short entry per build: what changed for the player, and why when it matters.
 Rule changes are also made in the "RPG Base line" Google Doc. The repository history has every line-by-line change.
 
+## Build 123 · 25 Dec 2026
+- **The Fighter walks for real.** His map figure is made from Paul's three video clips: 16 frames to a stride, seen from the front, side and back, with a swinging cloak and steps matched to the ground he covers. He is also bigger on the map (60 pixels tall, from 47).
+- **Only the Fighter walks the map for now**, while the walking art is being made. The whole party still fights, rests and earns XP. If no Fighter is standing, the party leader is shown.
+- **"Return to the castle" is gone from the Old Road**, both under the map and on its scrolls. The party walks home through the castle gate, so distance matters. Bramblewood and beyond keep the button until they have maps.
+
+## Build 122 · 25 Dec 2026
+- **The opening is painted.** Paul's five paintings replace the drawn silhouettes. A slow camera moves across each one: down from the castle to the frightened horse, up the steps to the Duke, down the ladders to the charging orcs. Lightning lights up the painting itself, with forked bolts in the open sky, and the firelight flickers with sparks rising from it.
+- **The castle sinks for real** in the last scene: it shakes, drops behind the hillside and is gone, leaving dust and empty sky.
+- On phones the paintings are shown square, so more of each picture is seen. The story text, sounds and tutorial battles are unchanged.
+
+## Build 121 · 25 Dec 2026
+- **The Old Road is now an open world.** Instead of pressing Explore, the party walks a dark, top-down map from the castle gate to the far end of the road: arrow keys or WASD, or press and hold on the map (phones too). The leader walks and the other living heroes follow in marching order. Bramblewood and beyond still use the Explore button for now.
+- **Dark fantasy look:** dead woods, wet mud, black water and a gothic castle, seen by torchlight. The clock moves as the party walks, and night closes in until only the torch, the castle's fires and a campfire show anything. The heroes on the map are made from their full-body paintings, and the monsters are the same ones met in battle.
+- **A wide country** (126 by 76 tiles) with side trails, meadows, ruins, graves and standing stones, so there is room to explore between the places that matter.
+- **Every Old Road event is now a real place:** the milestone, the gibbet, the shrine, the skulls, the boots, the slain bandit, the three hidden caches and the rest. Walking up to one opens its scroll. The burnt-out cart and the crow's gallows tree each stand in two places, and their scroll opens at the second.
+- **Monsters roam in sight** and give chase if the party comes close, but at little more than half the party's pace, so a fight can usually be avoided (after Paul's playtest: they were too fast and fights came too often; now about a quarter as often). Touching a group opens "Monsters approach" as usual. Groups follow the same rules for numbers, levels and strays. Off the road there is a small chance of something unseen; on the road there is none.
+- **The Beastman Encampment** waits at the far end once 7 lore entries have been found and a hero is level 2 (no more 15% roll); woodsmoke on the wind is the sign. Beating it opens the thorns, and the road leads on into Bramblewood.
+- The party can walk home through the castle gate. "Return to the castle" still works, with a 25% chance of a fight on the way from the Old Road (50% elsewhere).
+- Quests already under way carry on, starting at the castle gate.
+
+## Build 120 · 13 Nov 2026
+- **Supplies for camp.** Resting in camp now needs supplies (resting made the game too easy). They are rolled after every won battle, separately from loot: 5% after the first win, +5% for each further win without a find (certain on the 20th), then back to 5%. Fled battles don't count. About one find every 5 wins on average.
+- New quests start with enough supplies for 2 camps. The party can carry any number. Party & Gear (and the Camp screen) shows "Enough supplies for X camps". The first rest in a camp uses one, and that fire lasts until the party breaks camp, so resting again after an ambush or waking is free. With no supplies, "Rest by the fire" is greyed out. The Inn and the Clerics are unchanged.
+- **Wounded warning.** Breaking camp, breaking off a rest or waking the party while anyone is hurt now asks first: "Stay and rest" or carry on anyway. No warning if the party has no way to rest.
+
 ## Build 119 · 29 Oct 2026
 - **A prologue opens every new quest**, before the party is raised. Drawn scenes on a stormy night at the castle, with falling rain, lightning that lights up the picture, thunder, and frightened horses in the stables. The Duke warns his elite guard that orcs are almost at the walls; at the main gate orcs and goblins are scaling the walls, some falling to their deaths, and three goblins and a hulking orc rush the party. The storm sounds are made in the browser; there is no music until the fights, and the rain drops away whenever dice are rolling.
 - **Two tutorial battles**, each opening on the usual "Monsters approach" panel with the party leader and the red slash when Fight is pressed. No fleeing.
