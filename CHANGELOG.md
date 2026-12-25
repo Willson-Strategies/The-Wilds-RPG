@@ -3,6 +3,11 @@
 Newest first. One short entry per build: what changed for the player, and why when it matters.
 Rule changes are also made in the "RPG Base line" Google Doc. The repository history has every line-by-line change.
 
+## Build 122 · 25 Dec 2026
+- **The opening is painted.** Paul's five paintings replace the drawn silhouettes. A slow camera moves across each one: down from the castle to the frightened horse, up the steps to the Duke, down the ladders to the charging orcs. Lightning lights up the painting itself, with forked bolts in the open sky, and the firelight flickers with sparks rising from it.
+- **The castle sinks for real** in the last scene: it shakes, drops behind the hillside and is gone, leaving dust and empty sky.
+- On phones the paintings are shown square, so more of each picture is seen. The story text, sounds and tutorial battles are unchanged.
+
 ## Build 121 · 25 Dec 2026
 - **The Old Road is now an open world.** Instead of pressing Explore, the party walks a dark, top-down map from the castle gate to the far end of the road: arrow keys or WASD, or press and hold on the map (phones too). The leader walks and the other living heroes follow in marching order. Bramblewood and beyond still use the Explore button for now.
 - **Dark fantasy look:** dead woods, wet mud, black water and a gothic castle, seen by torchlight. The clock moves as the party walks, and night closes in until only the torch, the castle's fires and a campfire show anything. The heroes on the map are made from their full-body paintings, and the monsters are the same ones met in battle.

@@ -48,7 +48,7 @@ async def main():
         # Build 119: the prologue. A new quest opens on the storm scene (no party screen first) with Odran, Rhovik,
         # Veyra and Borska at level 5; the courtyard swaps two for the Elf and Cleric; then Raise Your Party at level 1. Its monsters never roam.
         await pg.click('[data-q-new]'); await pg.wait_for_timeout(400)
-        P = await pg.evaluate("({scene: !!document.querySelector('.pro-stage svg'), party: S.party.map(h => h.name + ':' + h.cls + ':' + h.level).join(), stage: S.prologue && S.prologue.stage})")
+        P = await pg.evaluate("({scene: !!document.querySelector('.pro-stage .pro-cam img'), party: S.party.map(h => h.name + ':' + h.cls + ':' + h.level).join(), stage: S.prologue && S.prologue.stage})")
         check('a new quest opens on the prologue with the four guards at level 5', P['scene'] and P['stage'] == 0 and P['party'] == 'Odran:Fighter:5,Rhovik:Thief:5,Veyra:Magic User:5,Borska:Dwarf:5', str(P))
         for _ in range(3):
             await pg.click('#evSkip'); await pg.click('#proNext'); await pg.wait_for_timeout(1200)
@@ -89,6 +89,8 @@ async def main():
         await win()
         sink = await pg.evaluate("S.prologue && S.prologue.stage === 4 && !!document.querySelector('.pro-sinking')")
         check('the prologue ends with the castle sinking into the earth', sink)
+        await pg.wait_for_timeout(4500); fall = await pg.evaluate("new DOMMatrix(document.querySelector('.pro-sinking').style.transform).f")
+        check('the painted castle goes down behind the hill', fall > 15, f'{fall:.0f} pixels so far')
         await pg.click('#evSkip'); await pg.click('#proNext'); await pg.wait_for_timeout(400)
         back = await pg.evaluate("JSON.stringify(draft.map(h => [h.name, h.cls, h.st, h.max]))")
         check('after the prologue, Raise Your Party starts from the final four at level 1', back == keep and await pg.evaluate("!!document.querySelector('#begin') && draft.every(h => h.level === 1)"))
@@ -101,7 +103,7 @@ async def main():
         check('a new quest starts with enough supplies for 2 camps', await pg.evaluate("S.supplies") == 2)
 
         # every picture the game refers to must load
-        bad = await pg.evaluate("""(async () => { const all = [...Object.values(ICON).flat(), ...Object.values(HEADS), ...Object.values(FULL), ...Object.values(MONS), ...Object.values(OVERWORLD), ...CAMP];
+        bad = await pg.evaluate("""(async () => { const all = [...Object.values(ICON).flat(), ...Object.values(HEADS), ...Object.values(FULL), ...Object.values(MONS), ...Object.values(OVERWORLD), ...Object.values(PROLOGUE_ART), ...CAMP];
           const r = await Promise.all(all.map(src => new Promise(ok => { const i = new Image(); i.onload = () => ok(null); i.onerror = () => ok(src); i.src = src; })));
           return {n: all.length, bad: r.filter(Boolean)}; })()""")
         check('every picture loads', not bad['bad'], f"{bad['n']} pictures, missing {bad['bad'][:3]}")

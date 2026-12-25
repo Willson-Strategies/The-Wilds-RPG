@@ -314,3 +314,18 @@ const OVERWORLD = {
  "thorns": "art/overworld/thorns.png",
  "trees": "art/overworld/trees.png"
 };
+/* The prologue's paintings (Build 122). "-glow" holds only a picture's firelight, so it can flicker. */
+const PROLOGUE_ART = {
+ "storm": "art/prologue/storm.webp",
+ "storm-glow": "art/prologue/storm-glow.webp",
+ "duke": "art/prologue/duke.webp",
+ "duke-glow": "art/prologue/duke-glow.webp",
+ "gate": "art/prologue/gate.webp",
+ "gate-glow": "art/prologue/gate-glow.webp",
+ "yard": "art/prologue/yard.webp",
+ "yard-glow": "art/prologue/yard-glow.webp",
+ "sink-sky": "art/prologue/sink-sky.webp",
+ "sink-castle": "art/prologue/sink-castle.webp",
+ "sink-front": "art/prologue/sink-front.webp",
+ "sink-glow": "art/prologue/sink-glow.webp"
+};

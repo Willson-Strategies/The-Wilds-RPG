@@ -20,6 +20,7 @@ Nothing to install. It runs in any modern browser on a computer or phone. Each p
 | `art/` | Item and spell icons (with wear stages), class portraits, full-body art, monsters, camp scenes. |
 | `audio/` | Music and sound effects. |
 | `tests/check.py` | Automatic checks run before every change. |
+| `tools/make_prologue_art.py` | Prepares the prologue paintings in `art/prologue/` (firelight, and the castle cut out so it can sink). |
 | `tools/make_overworld_art.py` | Draws the starter overworld pictures and map. Running it again overwrites them. |
 | `tools/build.py` | Bundles everything into one page for the Claude preview. |
 
