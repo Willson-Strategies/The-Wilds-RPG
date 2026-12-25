@@ -3,13 +3,14 @@
 Newest first. One short entry per build: what changed for the player, and why when it matters.
 Rule changes are also made in the "RPG Base line" Google Doc. The repository history has every line-by-line change.
 
-## Build 121 · 21 Dec 2026
+## Build 121 · 25 Dec 2026
 - **The Old Road is now an open world.** Instead of pressing Explore, the party walks a dark, top-down map from the castle gate to the far end of the road: arrow keys or WASD, or press and hold on the map (phones too). The leader walks and the other living heroes follow in marching order. Bramblewood and beyond still use the Explore button for now.
 - **Dark fantasy look:** dead woods, wet mud, black water and a gothic castle, seen by torchlight. The clock moves as the party walks, and night closes in until only the torch, the castle's fires and a campfire show anything. The heroes on the map are made from their full-body paintings, and the monsters are the same ones met in battle.
+- **A wide country** (126 by 76 tiles) with side trails, meadows, ruins, graves and standing stones, so there is room to explore between the places that matter.
 - **Every Old Road event is now a real place:** the milestone, the gibbet, the shrine, the skulls, the boots, the slain bandit, the three hidden caches and the rest. Walking up to one opens its scroll. The burnt-out cart and the crow's gallows tree each stand in two places, and their scroll opens at the second.
-- **Monsters roam in sight** and give chase if the party comes close, but can be outrun. Touching a group opens "Monsters approach" as usual. Groups follow the same rules for numbers, levels and strays. Off the road there is a small chance of something unseen; on the road there is none.
+- **Monsters roam in sight** and give chase if the party comes close, but at little more than half the party's pace, so a fight can usually be avoided (after Paul's playtest: they were too fast and fights came too often; now about a quarter as often). Touching a group opens "Monsters approach" as usual. Groups follow the same rules for numbers, levels and strays. Off the road there is a small chance of something unseen; on the road there is none.
 - **The Beastman Encampment** waits at the far end once 7 lore entries have been found and a hero is level 2 (no more 15% roll); woodsmoke on the wind is the sign. Beating it opens the thorns, and the road leads on into Bramblewood.
-- The party can walk home through the castle gate. "Return to the castle" still works as before.
+- The party can walk home through the castle gate. "Return to the castle" still works, with a 25% chance of a fight on the way from the Old Road (50% elsewhere).
 - Quests already under way carry on, starting at the castle gate.
 
 ## Build 120 · 13 Nov 2026

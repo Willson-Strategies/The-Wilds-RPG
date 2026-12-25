@@ -32,7 +32,7 @@ function wireWildButtons() {   // Make camp and Return to the castle, shared wit
     passTime(30);
     // After the sealed caves (lore entry 12), the Beastman Warlord blocks the way home from Bramblewood until he is beaten.
     if (S.region === 'wood' && S.events && S.events.woodBossDue && !S.events.warlordWon) { S.returning = true; S.event = {id: 'warlord'}; save(); return screenEvent(); }
-    if (Math.random() < .5) { S.returning = true; startBattle(); return; }
+    if (Math.random() < (MAPS[S.region] ? OW_HOMEWARD : .5)) { S.returning = true; startBattle(); return; }
     S.loc = 'castle'; castleTab = 'square'; restAll(); S.lastResult = ''; save(); go();
   };
 }

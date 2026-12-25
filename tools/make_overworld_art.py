@@ -13,26 +13,29 @@ from scipy.ndimage import gaussian_filter, distance_transform_edt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'art', 'overworld')
-T, W, H = 24, 80, 48          # tile size in pixels, map size in tiles
+T, W, H = 24, 126, 76          # tile size in pixels, map size in tiles
 rnd = random.Random(121); nr = np.random.RandomState(121)
 hexc = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 # ---------------------------------------------------------------- the map
-GATE = (8, 26)
-ROADS = [[(8, 26), (18, 26), (24, 21), (31, 17)],                                   # castle to the crossroads
-         [(31, 17), (35, 10), (42, 7), (50, 9), (56, 14), (61, 19)],                 # north way round
-         [(31, 17), (33, 24), (38, 32), (46, 35), (53, 32), (57, 25), (61, 19)],     # south way round: it meets the north way again
-         [(61, 19), (67, 16), (72, 21), (79, 22)]]                                   # on to the camp, and the thorns
-TRAILS = [[(38, 32), (32, 37), (27, 41)], [(18, 26), (22, 32), (25, 34)], [(67, 16), (66, 11), (68, 8)],
-          [(46, 35), (47, 40), (51, 42)], [(57, 25), (63, 28), (66, 30)], [(24, 21), (21, 14), (17, 11)]]
-RIVER = [(47, 0), (45, 6), (46, 13), (43, 19), (44, 26), (42, 33), (44, 40), (42, 48)]
+K = 1.58                      # the first sketch was 80 x 48 tiles; the map is that sketch spread out 1.58 times each way, 2.5 times the ground
+at = lambda p: (round(p[0] * K, 1), round(p[1] * K, 1))
+GATE = (8, 41)
+ROADS = [[GATE] + [at(p) for p in [(17, 26.4), (24, 21), (31, 17)]],                                       # castle to the crossroads
+         [at(p) for p in [(31, 17), (35, 10), (42, 7), (50, 9), (56, 14), (61, 19)]],                      # north way round
+         [at(p) for p in [(31, 17), (33, 24), (38, 32), (46, 35), (53, 32), (57, 25), (61, 19)]],          # south way round: it meets the north way again
+         [at(p) for p in [(61, 19), (67, 16), (72, 21)]] + [(125, 35)]]                                    # on to the camp, and the thorns
+TRAILS = [[at(p) for p in t] for t in ([(38, 32), (32, 37), (27, 41)], [(17, 26.4), (22, 32), (25, 34)], [(67, 16), (66, 11), (68, 8)], [(46, 35), (47, 40), (51, 42)],
+          [(57, 25), (63, 28), (66, 30)], [(24, 21), (21, 14), (17, 11)], [(17, 11), (26, 9), (35, 10)], [(25, 34), (32, 37)], [(66, 30), (60, 35), (53, 32)], [(33, 24), (39, 22), (41, 26)])] + [[(95, 16), (91, 20), (88, 24)], [(44, 42), (40, 41), (36, 43)]]
+RIVER = [at(p) for p in [(47, 0), (45, 6), (46, 13), (43, 19), (44, 26), (42, 33), (44, 40), (42, 48)]]
 # kind, tile x, tile y, what it opens. Lore numbers follow ROAD_LORE in js/events.js.
-PLACES = [('milestone', 17, 24, 'lore', 0), ('gibbet', 26, 18, 'lore', 1), ('shrine', 37, 7, 'lore', 2), ('ruts', 33, 22, 'lore', 3),
-          ('skulls', 30, 15, 'lore', 4), ('boots', 53, 11, 'lore', 5), ('splitstone', 55, 28, 'lore', 6),
-          ('cart', 36, 27, 'twin', 7), ('cart', 50, 35, 'twin', 7), ('gallows', 40, 10, 'twin', 8), ('gallows', 63, 15, 'twin', 8),
-          ('signpost', 59, 20, 'lore', 9), ('bandit', 67, 30, 'bandit', 0), ('thicket', 26, 34, 'stash', 0), ('oak', 26, 41, 'stash', 1),
-          ('cairn', 69, 8, 'stash', 2), ('chest', 52, 42, 'chest', 0), ('camp', 73, 20, 'camp', 0), ('thorns', 78, 22, 'exit', 0)]
-SPAWNS = [(23, 27), (17, 12), (28, 26), (34, 13), (48, 13), (36, 36), (49, 28), (54, 19), (64, 23), (52, 38), (60, 10), (68, 12), (30, 38), (39, 22)]
+PLACES = [('milestone', 28, 38, 'lore', 0), ('gibbet', 41, 28, 'lore', 1), ('shrine', 59, 11, 'lore', 2), ('ruts', 52, 35, 'lore', 3),
+          ('skulls', 47, 24, 'lore', 4), ('boots', 84, 17, 'lore', 5), ('splitstone', 86, 45, 'lore', 6),
+          ('cart', 56, 43, 'twin', 7), ('cart', 79, 55, 'twin', 7), ('gallows', 62, 15, 'twin', 8), ('gallows', 100, 24, 'twin', 8),
+          ('signpost', 93, 31, 'lore', 9), ('bandit', 105, 48, 'bandit', 0), ('thicket', 41, 54, 'stash', 0), ('oak', 41, 65, 'stash', 1),
+          ('cairn', 109, 12, 'stash', 2), ('chest', 82, 67, 'chest', 0), ('camp', 115, 31, 'camp', 0), ('thorns', 124, 35, 'exit', 0)]
+SPAWNS = [(36, 43), (27, 18), (44, 42), (54, 20), (76, 20), (57, 57), (77, 44), (86, 30), (101, 37), (83, 60), (95, 16), (108, 19), (48, 60), (62, 35), (39, 36), (65, 9), (96, 33), (72, 57), (118, 36), (52, 40)]
+MEADOWS = [(31, 20, 5), (62, 35, 5), (77, 46, 5), (22, 47, 4), (52, 13, 4), (95, 55, 5), (70, 63, 4), (88, 24, 4), (113, 24, 4), (39, 50, 4)]   # open ground to wander in: x, y, how wide
 
 def spline(pts, n=40):
     out = []; P = [pts[0]] + pts + [pts[-1]]
@@ -48,17 +51,18 @@ def stamp(grid, pts, r):
                 if 0 <= i < W and 0 <= j < H and (i - x) ** 2 + (j - y) ** 2 <= r * r: grid[j, i] = True
 
 road, trail, water, open_ = (np.zeros((H, W), bool) for _ in range(4))
-for r in ROADS: stamp(road, spline(r), .95); stamp(open_, spline(r), 3.1)
-for r in TRAILS: stamp(trail, spline(r), .5); stamp(open_, spline(r), 1.9)
-stamp(water, spline(RIVER), 1.15)
-for k, x, y, *_ in PLACES: stamp(open_, [(x, y)], 4 if k == 'camp' else 2.3)
-for p in SPAWNS: stamp(open_, [p], 2.9)
-stamp(open_, [(15, 25)], 3.5); stamp(open_, [(20, 13), (39, 22), (49, 29)], 3.4)
+for r in ROADS: stamp(road, spline(r, 80), .95); stamp(open_, spline(r, 80), 4)
+for r in TRAILS: stamp(trail, spline(r, 80), .5); stamp(open_, spline(r, 80), 2.5)
+stamp(water, spline(RIVER, 80), 1.5)
+for k, x, y, *_ in PLACES: stamp(open_, [(x, y)], 5 if k == 'camp' else 3)
+for p in SPAWNS: stamp(open_, [p], 3.4)
+stamp(open_, [(15, 40)], 4)
+for x, y, r in MEADOWS: stamp(open_, [(x, y)], r)
 noise = gaussian_filter(nr.rand(H, W), 1.6); noise = (noise - noise.min()) / np.ptp(noise)
 d_open = distance_transform_edt(~open_)
 forest = (d_open > 0) & (d_open + noise * 2.2 > 1.7)
 cliff = np.zeros((H, W), bool)
-for cx, cy, rx, ry in [(20, 5, 9, 3.4), (60, 3, 8, 3), (73, 38, 6, 4.5), (12, 41, 7, 4), (39, 16, 2.6, 2.2), (53, 23.5, 2.2, 2.3)]:
+for cx, cy, rx, ry in [(31, 7, 13, 4), (94, 5, 12, 4), (115, 60, 8, 7), (17, 64, 11, 6), (61, 25, 5, 3.4), (84, 37, 3.4, 3.6), (12, 20, 7, 5), (66, 71, 4, 2.5), (100, 68, 5, 4)]:
     yy, xx = np.mgrid[:H, :W]; cliff |= ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 < 1
 cliff &= ~open_ & ~water
 for _ in range(2):   # no one-tile nubs: a cliff needs height for its face
@@ -66,19 +70,26 @@ for _ in range(2):   # no one-tile nubs: a cliff needs height for its face
 bridge = water & (road | trail)
 G = np.full((H, W), '.')
 G[forest] = 'T'; G[cliff] = '#'; G[trail] = '-'; G[water] = '~'; G[road] = '='; G[bridge] = 'B'
-for near in ((0, 20), (20, H)):     # square each bridge off, with solid road at both ends
+for near in ((0, 32), (32, H)):     # square each bridge off, with solid road at both ends
     ys, xs = np.where(G[near[0]:near[1]] == 'B'); ys = ys + near[0]; box = G[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; box[:] = 'B'
     G[ys.min():ys.max() + 1, xs.min() - 1] = '='; G[ys.min():ys.max() + 1, xs.max() + 1] = '='
 tall = (G == '.') & (noise > .56) & (nr.rand(H, W) < .8); G[tall] = ','
 G[:, 0] = np.where(G[:, 0] == '~', '~', 'T'); G[:, -1] = np.where(np.isin(G[:, -1], ['=']), '=', 'T')
 G[0] = np.where(G[0] == '~', '~', 'T'); G[-1] = np.where(G[-1] == '~', '~', 'T')
-CASTLE = (1, 17, 13, 8)      # tiles the castle stands on; the gate is in the middle of its south wall
+CASTLE = (1, 32, 13, 8)      # tiles the castle stands on; the gate is in the middle of its south wall
 for y in range(CASTLE[1], CASTLE[1] + CASTLE[3] ):
     for x in range(CASTLE[0], CASTLE[0] + CASTLE[2]): G[y, x] = 'C'
-for y in range(25, 28):
+for y in range(40, 43):
     for x in range(1, 15):
-        if G[y, x] != 'C': G[y, x] = '=' if 4 < x or y < 27 else '.'
+        if G[y, x] != 'C': G[y, x] = '=' if 4 < x or y < 42 else '.'
 G[:, 0] = 'T'
+def scatter():   # ruins, graves and stones on the open ground, well clear of the road, the places and each other
+    out, taken = [], [(p[1], p[2], 4.5) for p in PLACES] + [(x, y, 2) for x, y in SPAWNS]; spots = [(x, y) for y in range(3, H - 3) for x in range(15, W - 6) if np.isin(G[y - 1:y + 2, x - 1:x + 2], ['.', ',']).all()]
+    rnd.shuffle(spots); kinds = ['graves', 'boulder', 'ruin', 'stump', 'standing', 'boulder', 'bones', 'graves', 'stump']
+    for x, y in spots:
+        if len(out) < 46 and all(math.hypot(x - a, y - b) > r for a, b, r in taken): out.append((kinds[len(out) % len(kinds)], x, y)); taken.append((x, y, 5))
+    return out
+SCENERY = scatter()
 def write_map():
     js = '''/* The Old Road, one letter per tile (24 x 24 pixels). The ground picture (art/overworld/road-ground.png) is painted over this same grid.
      .  grass      ,  long grass    =  the road    -  a trail
@@ -92,12 +103,13 @@ const MAP_ROAD = {
   places: [
 %s
   ],
+  scenery: %s,   // only there to be looked at (and walked round)
   spawns: %s,
   rows: [
 %s
   ],
 };
-''' % (GATE[0], GATE[1], json.dumps(CASTLE), ',\n'.join('    ' + json.dumps(list(p)) for p in PLACES), json.dumps(SPAWNS), ',\n'.join("    '" + ''.join(r) + "'" for r in G))
+''' % (GATE[0], GATE[1], json.dumps(CASTLE), ',\n'.join('    ' + json.dumps(list(p)) for p in PLACES), json.dumps(SCENERY), json.dumps(SPAWNS), ',\n'.join("    '" + ''.join(r) + "'" for r in G))
     open(os.path.join(ROOT, 'data', 'map-road.js'), 'w').write(js)
 
 # ---------------------------------------------------------------- the ground picture
@@ -133,7 +145,7 @@ def paint_ground():
     # ruts worn along the road, and black puddles in the low places
     rut = Image.new('L', (ww, hh)); d = ImageDraw.Draw(rut)
     for r in ROADS:
-        s = spline(r, 60)
+        s = spline(r, 95)
         for o in (-.4, .42): 
             pts = []
             for i in range(1, len(s) - 1): v = s[i + 1] - s[i - 1]; L = math.hypot(*v) or 1; pts.append(((s[i][0] + .5 - v[1] / L * o) * T + rnd.random() * 2, (s[i][1] + .5 + v[0] / L * o) * T + rnd.random() * 2))
@@ -173,7 +185,7 @@ def paint_ground():
             if c in '.,-' and rnd.random() < .018:
                 fx, fy = X + 4 + rnd.randrange(12), Y + 6 + rnd.randrange(12); bone = hexc('#8f866c'); d.line([fx, fy, fx + 7, fy + 3], fill=bone); d.point([(fx, fy - 1), (fx - 1, fy + 1), (fx + 8, fy + 2), (fx + 7, fy + 4)], fill=bone)
     im = im.point(lambda v: min(255, int(v * 1.22 + 2)))
-    im.quantize(96, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE).save(os.path.join(OUT, 'road-ground.png'), optimize=True)
+    im.quantize(96, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE).save(os.path.join(OUT, 'road-ground.png'), compress_level=9)
 
 # ---------------------------------------------------------------- scenery
 INK = (6, 5, 5, 255)
@@ -282,6 +294,26 @@ def scenery():
     for x, y, r in ((3, 20, 5), (12, 21, 5), (22, 21, 5), (8, 13, 5), (18, 13, 5), (28, 25, 3), (13, 6, 4)): d.ellipse([x, y, x + r * 2, y + r * 2 - 2], fill=stone[1], outline=stone[0]); d.arc([x + 1, y + 1, x + r * 2 - 2, y + r], 180, 300, fill=stone[3])
     coffer(d, 21, 5, 11, 11); put(outline(im), 'cairn')
     im, d = new(34, 30); d.ellipse([1, 20, 32, 29], fill=hexc('#5d482c')); coffer(d, 6, 4, 21, 20); d.ellipse([4, 21, 30, 28], fill=hexc('#6b5434')); put(outline(im), 'chest')
+    # things that open nothing: they make the wide country feel old
+    im, d = new(60, 40)
+    for x, y, h_, lean in ((6, 10, 20, 0), (24, 5, 22, 2), (43, 13, 18, -2)):
+        d.ellipse([x - 3, y + h_ - 3, x + 15, y + h_ + 6], fill=hexc('#5d482c')); d.polygon([(x + lean, y + 4), (x + 5 + lean, y), (x + 10 + lean, y + 4), (x + 10, y + h_), (x, y + h_)], fill=stone[1]); d.line([(x + lean, y + 4), (x, y + h_)], fill=stone[3]); d.line([x + 5 + lean, y + 5, x + 5 + lean, y + 13], fill=stone[0]); d.line([x + 2 + lean, y + 8, x + 8 + lean, y + 8], fill=stone[0])
+    moss(d, [(7, 28), (26, 25), (45, 29)]); put(outline(im), 'graves')
+    im, d = new(48, 36); d.polygon([(3, 30), (6, 14), (17, 5), (31, 3), (42, 13), (45, 29), (30, 34), (12, 34)], fill=stone[1]); d.polygon([(6, 14), (17, 5), (31, 3), (24, 14), (11, 20)], fill=stone[2]); d.line([(6, 14), (17, 5), (31, 3)], fill=stone[3]); d.line([(24, 14), (27, 24), (22, 33)], fill=stone[0]); d.line([(31, 3), (35, 16), (44, 24)], fill=stone[0]); moss(d, [(9, 27), (13, 30), (34, 29), (19, 9)]); put(outline(im), 'boulder')
+    im, d = new(88, 62)      # the corner of a house nobody has lived in for a long time
+    for x in range(4, 82, 10):
+        t = [8, 14, 22, 30, 38, 34, 26, 40][(x // 10) % 8]
+        for r, y in enumerate(range(t, 56, 8)): x0 = x + (r % 2) * 4; d.rectangle([x0, y, min(84, x0 + 9), y + 7], fill=stone[1 + (r + x) % 2], outline=stone[0]); d.line([x0 + 1, y + 1, min(83, x0 + 8), y + 1], fill=stone[3])
+    d.rectangle([48, 42, 60, 57], fill=hexc('#221c18')); d.rectangle([46, 38, 62, 42], fill=hexc('#6d4a2a')); moss(d, [(6, 54), (20, 52), (34, 54), (66, 54), (78, 53), (10, 12)]); put(outline(im), 'ruin')
+    im, d = new(36, 30); d.polygon([(7, 10), (28, 9), (31, 25), (35, 28), (1, 28), (5, 24)], fill=hexc('#5a4028')); d.ellipse([6, 4, 29, 15], fill=hexc('#a8845a')); d.ellipse([11, 6, 24, 13], outline=hexc('#6d4f30')); d.line([17, 9, 22, 12], fill=hexc('#4a3420'))
+    for x in (10, 16, 23): d.line([x, 15, x - 1, 26], fill=hexc('#85643e'))
+    d.rectangle([24, 21, 28, 23], fill=hexc('#b9a27c')); put(outline(im), 'stump')
+    im, d = new(64, 66)
+    for x, y, w_, h_ in ((4, 26, 13, 34), (24, 8, 15, 48), (46, 20, 13, 40)): d.polygon([(x + 2, y + 3), (x + w_ - 4, y), (x + w_, y + h_), (x, y + h_)], fill=stone[1]); d.polygon([(x + 2, y + 3), (x + w_ // 2, y + 1), (x + w_ // 2, y + h_), (x, y + h_)], fill=stone[2]); d.line([(x + 2, y + 3), (x, y + h_)], fill=stone[3]); d.arc([x + 3, y + 10, x + w_ - 3, y + 17], 0, 300, fill=stone[0]); moss(d, [(x + 1, y + h_ - 4), (x + 6, y + h_ - 2)])
+    put(outline(im), 'standing')
+    im, d = new(52, 30); bn, bl = hexc('#a89c7c'), hexc('#d8ceb0'); d.arc([12, 14, 46, 34], 185, 350, fill=bn, width=2)
+    for x in range(16, 44, 5): d.arc([x - 6, 6, x + 6, 28], 200, 330, fill=bl, width=2)
+    d.polygon([(1, 18), (8, 12), (16, 14), (17, 21), (8, 24)], fill=bl); d.ellipse([8, 15, 11, 18], fill=INK); d.line([(10, 12), (6, 4)], fill=bn, width=2); d.line([(14, 13), (16, 4)], fill=bn, width=2); put(outline(im), 'bones')
     # the Beastmen's camp: a fire with a boar on the spit (3 frames; the last is cold ashes)
     s, _ = new(48 * 3, 44)
     for f in range(3):

@@ -282,6 +282,12 @@ const CAMP = [
 /* The open world (Build 121): the ground, everything standing on it, and one walking sheet per class. */
 const OVERWORLD = {
  "ground": "art/overworld/road-ground.png",
+ "graves": "art/overworld/graves.png",
+ "boulder": "art/overworld/boulder.png",
+ "ruin": "art/overworld/ruin.png",
+ "stump": "art/overworld/stump.png",
+ "standing": "art/overworld/standing.png",
+ "bones": "art/overworld/bones.png",
  "bandit": "art/overworld/bandit.png",
  "boots": "art/overworld/boots.png",
  "cairn": "art/overworld/cairn.png",

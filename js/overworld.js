@@ -5,8 +5,12 @@
    Pictures are in art/overworld/ (listed in data/art.js) and the map is data/map-road.js, so either can be redrawn on its own. */
 const MAPS = {road: MAP_ROAD};
 const TILE = 24, HERO_W = 40, HERO_H = 52, TREE_W = 80, TREE_H = 104;
-const OW_SPEED = {hero: 96, wander: 24, chase: 76, beast: 86};   // pixels a second: the party can always outrun a chase
-const OW_SEE = 5.5 * TILE, OW_LOSE = 9 * TILE, OW_GROUPS = 9;
+/* How busy the wilds are. Every number that decides how often the party has to fight is here. */
+const OW_SPEED = {hero: 96, wander: 15, chase: 48, beast: 56};   // pixels a second: a chase comes at half the party's pace, beasts a little quicker
+const OW_SEE = 5 * TILE, OW_LOSE = 7 * TILE;                      // how near a group notices the party, and how far before it gives up
+const OW_GROUPS = 11, OW_RESPAWN = 60;                           // groups on the map at once, and seconds before a beaten one is replaced (always out of sight)
+const OW_HIDDEN = [.003, 150];                                   // off the road: chance a step of something unseen, and the steps since the last one before it can happen
+const OW_HOMEWARD = .25;                                         // the chance of a fight when using "Return to the castle" from a map (50% elsewhere)
 const OW_IMG = {};
 let OW = null;   // the running map: canvas, camera, keys, followers' trail. Everything worth saving is in S.ow
 const owKeys = new Set();
@@ -21,7 +25,8 @@ const owTile = (px, py) => { const r = owMap().rows[Math.floor(py / TILE)]; retu
 const owOpenEast = () => !!(S.events && S.events.beastcamp);   // the Beastmen's map shows the way through the thorns
 const owCampReady = () => !(S.events && S.events.beastcamp) && (S.loreEver || []).length >= 7 && S.party.some(h => h.level >= 2);
 // How far each thing on the ground blocks the way (half width, half depth in pixels); anything not listed can be walked over.
-const OW_SOLID = {milestone: [8, 5], gibbet: [8, 5], shrine: [15, 8], skulls: [14, 7], splitstone: [15, 7], cart: [24, 9], gallows: [9, 6], signpost: [5, 4], thicket: [18, 8], oak: [32, 10], cairn: [15, 8], chest: [13, 7], camp: [18, 9]};
+const OW_SOLID = {milestone: [8, 5], gibbet: [8, 5], shrine: [15, 8], skulls: [14, 7], splitstone: [15, 7], cart: [24, 9], gallows: [9, 6], signpost: [5, 4], thicket: [18, 8], oak: [32, 10], cairn: [15, 8], chest: [13, 7], camp: [18, 9],
+  graves: [27, 8], boulder: [21, 9], ruin: [40, 10], stump: [14, 7], standing: [27, 8]};
 // Is this place still on the map? Things that have been taken are gone.
 function owHere([kind, , , what, n]) {
   const E = S.events || {};
@@ -32,10 +37,11 @@ function owHere([kind, , , what, n]) {
   return true;
 }
 const owStashes = () => { const E = S.events = S.events || {}; if (!E.stashOpen) E.stashOpen = [0, 1, 2].slice(0, E.stash || 0); return E.stashOpen; };   // older quests only kept a count
+const owEast = () => owMap().rows[0].length * TILE;
 function owBlocked(x, y, foe) {
   for (const [dx, dy] of [[-7, -5], [7, -5], [-7, 3], [7, 3]]) if ('T#~C'.includes(owTile(x + dx, y + dy))) return true;
-  if (x > 76.4 * TILE && (foe || !owOpenEast())) return true;   // the thorns
-  return owMap().places.some(p => { const s = OW_SOLID[p[0]]; return s && owHere(p) && Math.abs(x - (p[1] + .5) * TILE) < s[0] + 6 && Math.abs(y - (p[2] + .8) * TILE) < s[1] + 4; });
+  if (x > owEast() - 3.6 * TILE && (foe || !owOpenEast())) return true;   // the thorns
+  return owMap().places.concat(owMap().scenery).some(p => { const s = OW_SOLID[p[0]]; return s && owHere(p) && Math.abs(x - (p[1] + .5) * TILE) < s[0] + 6 && Math.abs(y - (p[2] + .8) * TILE) < s[1] + 4; });
 }
 function owGroup(at) {   // one roaming group, rolled by the same encounter rules as before (strays included)
   const picked = pickMonsters(region()); return {picked, x: (at[0] + .5) * TILE, y: (at[1] + .5) * TILE, hx: at[0], hy: at[1], calm: 0};
@@ -45,14 +51,15 @@ function owSpawn(far) {
   if (free.length) O.foes.push(owGroup(free[Math.floor(Math.random() * free.length)]));
 }
 function owEnter() {   // arriving from the castle (or an older save): at the gate, with the area freshly stocked
-  const [x, y] = owMap().start; S.ow = {area: S.region, x: (x + .5) * TILE, y: (y + .5) * TILE, dir: 'down', foes: [], walked: 0, sinceAmbush: 0};
-  for (let i = 0; i < OW_GROUPS; i++) owSpawn(9);
+  const [x, y] = owMap().start; S.ow = {area: S.region, wide: owEast(), x: (x + .5) * TILE, y: (y + .5) * TILE, dir: 'down', foes: [], walked: 0, sinceAmbush: 0};
+  for (let i = 0; i < OW_GROUPS; i++) owSpawn(16);
 }
 function screenMap() {
-  const fresh = !S.ow || S.ow.area !== S.region; if (fresh) owEnter();
+  const fresh = !S.ow || S.ow.area !== S.region || S.ow.wide !== owEast();   // a quest saved on an older, smaller map starts again at the gate
+  if (fresh) owEnter();
   const O = S.ow; S.owSeen = S.owSeen || []; S.events = S.events || {};
   if (O.fight !== undefined) {   // back from a fight with a roaming group: beaten groups are gone; one the party fled from loses the trail for a while
-    const f = O.foes[O.fight]; if (f && O.fled) { f.calm = 7; } else if (f) O.foes.splice(O.fight, 1);
+    const f = O.foes[O.fight]; if (f && O.fled) { f.calm = 12; } else if (f) O.foes.splice(O.fight, 1);
     delete O.fight;
   }
   delete O.fled;
@@ -63,7 +70,7 @@ function screenMap() {
     ${S.lastResult ? `<div class="log" style="margin-top:10px">${S.lastResult}</div>` : ''}
   </div>${roster()}</div>`;
   wireSheets(); wireWildButtons();
-  const cv = $('#owMap'), me = OW = {cv, g: cv.getContext('2d'), t: 0, last: 0, safe: 2.2, point: null, trail: [], step: 0, near: null, spawnIn: 18, saveIn: 2, dark: document.createElement('canvas'), said: ''};
+  const cv = $('#owMap'), me = OW = {cv, g: cv.getContext('2d'), t: 0, last: 0, safe: 4, point: null, trail: [], step: 0, near: null, spawnIn: OW_RESPAWN, saveIn: 2, dark: document.createElement('canvas'), said: ''};
   for (let i = 0; i < 90; i++) me.trail.push({x: O.x, y: O.y, dir: O.dir});
   owKeys.clear();
   const at = e => { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * cv.width, y: (e.clientY - r.top) / r.height * cv.height}; };
@@ -92,6 +99,7 @@ function owBuild(me) {
   }
   if (M.castle) { const [x, y, w, h] = M.castle; still.push({k: 'castle', x: (x + w / 2) * TILE, y: (y + h) * TILE + 6}); }
   M.places.forEach((p, i) => still.push({k: 'place', p, i, x: (p[1] + .5) * TILE, y: (p[2] + 1) * TILE - (p[0] === 'ruts' || p[0] === 'bandit' ? 26 : 0)}));
+  M.scenery.forEach(p => still.push({k: 'place', p, x: (p[1] + .5) * TILE, y: (p[2] + 1) * TILE}));
   me.still = still.sort((a, b) => a.y - b.y); me.W = W * TILE; me.H = R.length * TILE;
 }
 let owSayT = null;
@@ -127,16 +135,16 @@ function owStep(me, dt) {
   }
   if (owPlaces(me)) return;
   if (owFoes(me, dt)) return;
-  if ((me.spawnIn -= dt) <= 0) { me.spawnIn = 22; if (O.foes.length < OW_GROUPS) owSpawn(14); }
+  if ((me.spawnIn -= dt) <= 0) { me.spawnIn = OW_RESPAWN; if (O.foes.length < OW_GROUPS) owSpawn(20); }
   if ((me.saveIn -= dt) <= 0) { me.saveIn = 3; save(); }
 }
 function owNewTile(me) {
   const O = S.ow, M = owMap(), c = owTile(O.x, O.y), tx = O.x / TILE, ty = O.y / TILE;
   if (M.castle) { const [x, y, w, h] = M.castle; if (ty < y + h + 1 && Math.abs(tx - (x + w / 2)) < .9 && O.dir === 'up') { S.loc = 'castle'; castleTab = 'square'; restAll(); S.lastResult = ''; save(); go(); return true; } }   // walked home, through the gate
-  if (tx > 78.4 && owOpenEast()) { S.region = 'wood'; if (!S.visited.includes('wood')) S.visited.push('wood'); S.lastResult = '<div class="sys">Following the crude map, the party slips between the thorns and into Bramblewood.</div>'; delete S.ow; scheduleEnc(); save(); go(); return true; }
+  if (O.x > owEast() - 1.6 * TILE && owOpenEast()) { S.region = 'wood'; if (!S.visited.includes('wood')) S.visited.push('wood'); S.lastResult = '<div class="sys">Following the crude map, the party slips between the thorns and into Bramblewood.</div>'; delete S.ow; scheduleEnc(); save(); go(); return true; }
   // Off the road, something unseen may be lying in wait. The road itself is watched, but never hides anything.
   O.sinceAmbush = (O.sinceAmbush || 0) + 1;
-  if ('.,'.includes(c) && O.sinceAmbush > 60 && !me.safe && Math.random() < .008) { O.sinceAmbush = 0; save(); startBattle(); return true; }
+  if ('.,'.includes(c) && O.sinceAmbush > OW_HIDDEN[1] && !me.safe && Math.random() < OW_HIDDEN[0]) { O.sinceAmbush = 0; save(); startBattle(); return true; }
   return false;
 }
 function owPlaces(me) {
