@@ -3,6 +3,11 @@
 Newest first. One short entry per build: what changed for the player, and why when it matters.
 Rule changes are also made in the "RPG Base line" Google Doc. The repository history has every line-by-line change.
 
+## Build 123 · 25 Dec 2026
+- **The Fighter walks for real.** His map figure is made from Paul's three video clips: 16 frames to a stride, seen from the front, side and back, with a swinging cloak and steps matched to the ground he covers. He is also bigger on the map (60 pixels tall, from 47).
+- **Only the Fighter walks the map for now**, while the walking art is being made. The whole party still fights, rests and earns XP. If no Fighter is standing, the party leader is shown.
+- **"Return to the castle" is gone from the Old Road**, both under the map and on its scrolls. The party walks home through the castle gate, so distance matters. Bramblewood and beyond keep the button until they have maps.
+
 ## Build 122 · 25 Dec 2026
 - **The opening is painted.** Paul's five paintings replace the drawn silhouettes. A slow camera moves across each one: down from the castle to the frightened horse, up the steps to the Duke, down the ladders to the charging orcs. Lightning lights up the painting itself, with forked bolts in the open sky, and the firelight flickers with sparks rising from it.
 - **The castle sinks for real** in the last scene: it shakes, drops behind the hillside and is gone, leaving dust and empty sky.

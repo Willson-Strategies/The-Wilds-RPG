@@ -314,6 +314,12 @@ const OVERWORLD = {
  "thorns": "art/overworld/thorns.png",
  "trees": "art/overworld/trees.png"
 };
+/* Walking sheets made from video (Build 123), by class; tools/make_walk_sheet.py makes them and prints these lines. Rows: towards us, to the right (mirrored for left),
+   away. n frames make one full stride, walked over "stride" pixels of ground so the feet don't slide; idle is the frame for standing still, one for each row. */
+const HERO_WALK = {
+ "fighter": {src: "art/overworld/walk-fighter.png", w: 84, h: 72, foot: 66, n: 16, idle: [12, 12, 9], stride: 60}
+};
+
 /* The prologue's paintings (Build 122). "-glow" holds only a picture's firelight, so it can flicker. */
 const PROLOGUE_ART = {
  "storm": "art/prologue/storm.webp",

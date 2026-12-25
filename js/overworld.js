@@ -10,12 +10,12 @@ const OW_SPEED = {hero: 96, wander: 15, chase: 48, beast: 56};   // pixels a sec
 const OW_SEE = 5 * TILE, OW_LOSE = 7 * TILE;                      // how near a group notices the party, and how far before it gives up
 const OW_GROUPS = 11, OW_RESPAWN = 60;                           // groups on the map at once, and seconds before a beaten one is replaced (always out of sight)
 const OW_HIDDEN = [.003, 150];                                   // off the road: chance a step of something unseen, and the steps since the last one before it can happen
-const OW_HOMEWARD = .25;                                         // the chance of a fight when using "Return to the castle" from a map (50% elsewhere)
+const OW_SOLO = 'Fighter';   // while the walking art is being made, only this class is seen on the map (the leader, if there is none standing). Set to '' to bring the followers back
 const OW_IMG = {};
 let OW = null;   // the running map: canvas, camera, keys, followers' trail. Everything worth saving is in S.ow
 const owKeys = new Set();
 function owLoad() {
-  return Promise.all(Object.entries({...OVERWORLD, ...Object.fromEntries(Object.entries(MONS).map(([k, v]) => ['m:' + k, v]))}).map(([k, src]) => OW_IMG[k] || new Promise(ok => {
+  return Promise.all(Object.entries({...OVERWORLD, ...Object.fromEntries(Object.entries(HERO_WALK).map(([k, v]) => ['walk-' + k, v.src])), ...Object.fromEntries(Object.entries(MONS).map(([k, v]) => ['m:' + k, v]))}).map(([k, src]) => OW_IMG[k] || new Promise(ok => {
     const i = new Image(); i.onload = i.onerror = () => { OW_IMG[k] = i; ok(); }; i.src = src;
   })));
 }
@@ -65,8 +65,8 @@ function screenMap() {
   delete O.fled;
   $('#app').innerHTML = header() + `<div class="main ow-main"><div class="parch panel ow-panel">
     <div class="ow-stage"><canvas id="owMap" tabindex="0" aria-label="${esc(region().name)}, seen from above. Walk with the arrow keys or W A S D."></canvas>${fresh ? `<div class="ow-title">${esc(region().name)}</div>` : ''}<div class="ow-say" id="owSay" aria-live="polite"></div><button class="btn red small ow-look" id="owLook" hidden>Look closer</button></div>
-    <div class="row ow-acts"><button class="btn" id="camp">Make camp</button><button class="btn" id="home">Return to the castle</button>
-      <span class="note">Walk with the arrow keys or WASD, or press and hold on the map. Space looks closer.</span></div>
+    <div class="row ow-acts"><button class="btn" id="camp">Make camp</button>
+      <span class="note">Walk home through the castle gate. Walk with the arrow keys or WASD, or press and hold on the map. Space looks closer.</span></div>
     ${S.lastResult ? `<div class="log" style="margin-top:10px">${S.lastResult}</div>` : ''}
   </div>${roster()}</div>`;
   wireSheets(); wireWildButtons();
@@ -122,12 +122,12 @@ function owMove(o, dx, dy, foe) {   // slides along walls instead of sticking to
 function owStep(me, dt) {
   const O = S.ow, K = k => owKeys.has(k); let vx = (K('right') ? 1 : 0) - (K('left') ? 1 : 0), vy = (K('down') ? 1 : 0) - (K('up') ? 1 : 0);
   if (!vx && !vy && me.point && me.cam) { const dx = me.point.x + me.cam.x - O.x, dy = me.point.y + me.cam.y - O.y + 12; if (Math.hypot(dx, dy) > 9) { vx = dx; vy = dy; } }
-  me.safe = Math.max(0, me.safe - dt); me.walking = false;
+  me.safe = Math.max(0, me.safe - dt); const wasWalking = me.walking; me.walking = false;
   if (vx || vy) {
     const L = Math.hypot(vx, vy), d = OW_SPEED.hero * dt, ox = O.x, oy = O.y, was = [Math.floor(O.x / TILE), Math.floor(O.y / TILE)];
     O.dir = Math.abs(vx) > Math.abs(vy) * .8 ? (vx > 0 ? 'right' : 'left') : vy > 0 ? 'down' : 'up';
     if (owMove(O, vx / L * d, vy / L * d)) {
-      const gone = Math.hypot(O.x - ox, O.y - oy); me.walking = true; me.step += gone; O.walked += gone; me.gap = (me.gap || 0) + gone;
+      const gone = Math.hypot(O.x - ox, O.y - oy); me.walking = true; if (!wasWalking) me.step = 0; me.step += gone; O.walked += gone; me.gap = (me.gap || 0) + gone;
       while (me.gap >= 3) { me.gap -= 3; me.trail.unshift({x: O.x, y: O.y, dir: O.dir}); me.trail.length = 90; }
       while (O.walked >= 3 * TILE) { O.walked -= 3 * TILE; passTime(1); const c = $('#clock'); if (c) c.textContent = fmtClock(S.clock); }   // three tiles to the minute
       if (was[0] !== Math.floor(O.x / TILE) || was[1] !== Math.floor(O.y / TILE)) if (owNewTile(me)) return;
@@ -197,11 +197,11 @@ function owFoes(me, dt) {
 /* ---- drawing ---- */
 function owDraw(me) {
   const {g, cv, t} = me, O = S.ow, w = cv.width, h = cv.height, I = OW_IMG; g.imageSmoothingEnabled = false;
-  const cx = Math.round(Math.max(0, Math.min(me.W - w, O.x - w / 2))), cy = Math.round(Math.max(0, Math.min(me.H - h, O.y - 14 - h / 2))); me.cam = {x: cx, y: cy};
+  const cx = Math.round(Math.max(0, Math.min(me.W - w, O.x - w / 2))), cy = Math.round(Math.max(0, Math.min(me.H - h, O.y - 22 - h / 2))); me.cam = {x: cx, y: cy};
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#070806'; g.fillRect(0, 0, w, h); g.translate(-cx, -cy);
   g.drawImage(I.ground, cx, cy, w, h, cx, cy, w, h);
   const list = me.still.filter(s => s.y > cy - 4 && s.y < cy + h + 330 && s.x > cx - 170 && s.x < cx + w + 170 && (s.k !== 'place' || owHere(s.p)));
-  const live = S.party.filter(p => !p.dead); live.forEach((hr, i) => { const p = i ? me.trail[Math.min(89, i * 8)] : O; list.push({k: 'hero', hr, i, x: p.x, y: p.y + .1 * (4 - i), dir: p.dir}); });
+  const up = S.party.filter(p => !p.dead), live = OW_SOLO ? [up.find(p => p.cls === OW_SOLO) || up[0]].filter(Boolean) : up; live.forEach((hr, i) => { const p = i ? me.trail[Math.min(89, i * 8)] : O; list.push({k: 'hero', hr, i, x: p.x, y: p.y + .1 * (4 - i), dir: p.dir}); });
   O.foes.forEach(f => list.push({k: 'foe', f, x: f.x, y: f.y}));
   list.sort((a, b) => a.y - b.y);
   const shadow = (x, y, r) => { g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(x, y, r, r * .38, 0, 0, 7); g.fill(); };
@@ -209,7 +209,7 @@ function owDraw(me) {
   for (const s of list) {
     const x = Math.round(s.x), y = Math.round(s.y);
     if (s.k === 'tree') {
-      const hide = y > O.y && y - O.y < 92 && Math.abs(x - O.x) < 36; g.globalAlpha = hide ? .38 : 1;   // trees in front of the party thin out so it is never lost
+      const hide = y > O.y && y - O.y < 98 && Math.abs(x - O.x) < 40; g.globalAlpha = hide ? .38 : 1;   // trees in front of the party thin out so it is never lost
       if (s.flip) { g.save(); g.translate(x, 0); g.scale(-1, 1); g.drawImage(I.trees, s.n * TREE_W, 0, TREE_W, TREE_H, -TREE_W / 2, y - TREE_H + 6, TREE_W, TREE_H); g.restore(); } else g.drawImage(I.trees, s.n * TREE_W, 0, TREE_W, TREE_H, x - TREE_W / 2, y - TREE_H + 6, TREE_W, TREE_H);
       g.globalAlpha = 1;
     } else if (s.k === 'castle') { const i = I.castle; g.drawImage(i, x - i.width / 2, y - i.height + 8); lights.push([x - 25, y - 66, 74], [x + 25, y - 66, 74]); }
@@ -219,9 +219,10 @@ function owDraw(me) {
       else if (kind === 'thorns') for (let k = -4; k < 5; k++) g.drawImage(I.thorns, x - 34 + (k & 1) * 14, y - 52 + k * 20);
       else { const i = I[kind]; if (i) g.drawImage(i, x - (i.width >> 1), y - i.height + 3); if (kind === 'shrine') lights.push([x, y - 10, 44]); }
     } else if (s.k === 'hero') {
-      const i = I['hero-' + s.hr.cls.toLowerCase().replace(' ', '-')], row = s.dir === 'down' ? 0 : s.dir === 'up' ? 2 : 1, fr = me.walking ? Math.floor(me.step / 9 + s.i) % 4 : 1; shadow(x, y, 11);
+      const who = s.hr.cls.toLowerCase().replace(' ', '-'), film = HERO_WALK[who], i = I[film ? 'walk-' + who : 'hero-' + who], row = s.dir === 'down' ? 0 : s.dir === 'up' ? 2 : 1, fr = me.walking ? Math.floor(me.step / 9 + s.i) % 4 : 1; shadow(x, y, film ? 15 : 11);
       if (me.safe && Math.floor(t * 9) % 2) g.globalAlpha = .6;   // a moment's grace after a fight or a scroll
-      g.save(); g.translate(x, y); if (s.dir === 'left') g.scale(-1, 1); g.drawImage(i, fr * HERO_W, row * HERO_H, HERO_W, HERO_H, -HERO_W / 2, -HERO_H + 5, HERO_W, HERO_H); g.restore(); g.globalAlpha = 1;
+      g.save(); g.translate(x, y); if (s.dir === 'left') g.scale(-1, 1); if (film) { const q = film.idle[row] + (me.walking ? me.step / film.stride * film.n : 0); g.drawImage(i, Math.floor(q) % film.n * film.w, row * film.h, film.w, film.h, -film.w / 2, -film.foot + 2, film.w, film.h); }   // sets off from the standing pose
+        else g.drawImage(i, fr * HERO_W, row * HERO_H, HERO_W, HERO_H, -HERO_W / 2, -HERO_H + 5, HERO_W, HERO_H); g.restore(); g.globalAlpha = 1;
     } else {
       const f = s.f, show = f.picked.slice().sort((a, b) => b.lvl - a.lvl).slice(0, 3);   // up to three of the group, the toughest in front
       if (f.calm) g.globalAlpha = .65;

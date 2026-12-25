@@ -103,7 +103,7 @@ async def main():
         check('a new quest starts with enough supplies for 2 camps', await pg.evaluate("S.supplies") == 2)
 
         # every picture the game refers to must load
-        bad = await pg.evaluate("""(async () => { const all = [...Object.values(ICON).flat(), ...Object.values(HEADS), ...Object.values(FULL), ...Object.values(MONS), ...Object.values(OVERWORLD), ...Object.values(PROLOGUE_ART), ...CAMP];
+        bad = await pg.evaluate("""(async () => { const all = [...Object.values(ICON).flat(), ...Object.values(HEADS), ...Object.values(FULL), ...Object.values(MONS), ...Object.values(OVERWORLD), ...Object.values(PROLOGUE_ART), ...Object.values(HERO_WALK).map(w => w.src), ...CAMP];
           const r = await Promise.all(all.map(src => new Promise(ok => { const i = new Image(); i.onload = () => ok(null); i.onerror = () => ok(src); i.src = src; })));
           return {n: all.length, bad: r.filter(Boolean)}; })()""")
         check('every picture loads', not bad['bad'], f"{bad['n']} pictures, missing {bad['bad'][:3]}")
@@ -261,6 +261,8 @@ async def main():
         # The pace Paul asked for on 25 Dec: chases at well under the party's speed, and a save from the first, smaller map starts again at the gate.
         PC = await pg.evaluate("(() => { S.loc = 'wild'; S.ow = {area: 'road', x: 900, y: 500, dir: 'down', foes: [], walked: 0}; go(); return [Math.max(OW_SPEED.chase, OW_SPEED.beast) <= OW_SPEED.hero * .6, S.ow.wide === owEast(), S.ow.foes.length > 5]; })()")
         check('monsters are far slower than the party, and saves from the smaller map restart at the gate', all(PC), str(PC))
+        SO = await pg.evaluate("(() => { S.loc = 'wild'; S.region = 'road'; S.battle = null; S.event = null; go(); const seen = new Set(), was = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (i, ...a) { const k = Object.keys(OW_IMG).find(k => /^(hero|walk)-/.test(k) && OW_IMG[k] === i); if (k) seen.add(k); return was.call(this, i, ...a); }; owDraw(OW); CanvasRenderingContext2D.prototype.drawImage = was; const home = !!$('#home'); S.event = {id: 'lore', n: 0}; screenEvent(); const ev = !!$('#evHome'); S.event = null; S.region = 'wood'; go(); const wood = !!$('#home'); S.region = 'road'; return [[...seen].join(), home, ev, wood]; })()")
+        check('only the Fighter is on the map, with no castle button there; Bramblewood keeps its button', SO == ['walk-fighter', False, False, True], str(SO))
         O2 = await pg.evaluate("(() => { S.loc = 'wild'; delete S.ow; S.events = {stash: 2}; go(); return [owStashes().join(), !!OW, S.ow.foes.length]; })()")
         check('older quests land at the gate with their opened caches still open', O2[0] == '0,1' and O2[1] and O2[2] > 5, str(O2))
 

@@ -145,11 +145,11 @@ function startScroll(instant, onDone) {
   sc.onclick = finish;
   if (skip) skip.onclick = e => { e.stopPropagation(); finish(); };
 }
-const EV_ON = `<button class="btn red" id="evOn">Carry on</button><button class="btn" id="evCamp">Make camp</button><button class="btn" id="evHome">Return to the castle</button>`;
+const evOnward = () => `<button class="btn red" id="evOn">Carry on</button><button class="btn" id="evCamp">Make camp</button>${MAPS[S.region] ? '' : '<button class="btn" id="evHome">Return to the castle</button>'}`;   // on a map the party walks home
 function wireOnward(done) {
   $('#evOn').onclick = () => { done(); save(); explore(); };
   $('#evCamp').onclick = () => { done(); enterCamp(); };
-  $('#evHome').onclick = () => { done(); save(); go(); $('#home').click(); };
+  if ($('#evHome')) $('#evHome').onclick = () => { done(); save(); go(); $('#home').click(); };
 }
 function screenStash() {
   const E = S.event, [title, text] = STASH_TEXT[E.v % STASH_TEXT.length], done = () => { S.event = null; };
@@ -162,6 +162,6 @@ function screenStash() {
   }
   const res = E.gold ? `<p class="lead">Inside, wrapped in oilcloth, are coins and a few cheap trinkets worth <b>${E.gold} gold pieces</b>. Into the purse they go.</p>`
     : `<p class="lead">Empty. Someone got here first: only a few dead leaves and a bent nail remain.</p>`;
-  $('#app').innerHTML = evShell(E.gold ? `${E.gold} Gold` : 'Nothing', res, EV_ON);
+  $('#app').innerHTML = evShell(E.gold ? `${E.gold} Gold` : 'Nothing', res, evOnward());
   startScroll(); wireOnward(done);
 }
