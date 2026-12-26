@@ -41,7 +41,7 @@ function screenCastle() {
     modal(`<h2>Rest at the Temple</h2><p>The clerics labour over ${who} for eight long hours, until at last breath returns${raised.length === 1 ? '' : ' to them all'}. The rest of the party sleeps in the temple's quiet halls.</p><p>You wake at ${fmtClock(S.clock)}. Every hero is back to full health and every spell slot is restored.</p><div class="row"><button class="btn" data-close>Close</button></div>`, () => screenCastle());
   };
   if ($('#sleep')) $('#sleep').onclick = () => { S.clock += 480; restoreSpells(); S.party.forEach(h => { if (!h.dead) h.hp = h.max; }); save(); modal(`<h2>A Night at the Inn</h2><p>You wake at ${fmtClock(S.clock)}, rested. Every hero is back to full health and every spell slot is restored.</p><div class="row"><button class="btn" data-close>Close</button></div>`, () => screenCastle()); };
-  document.querySelectorAll('[data-reg]').forEach(b => b.onclick = () => { S.region = b.dataset.reg; if (!S.visited.includes(S.region)) S.visited.push(S.region); S.loc = 'wild'; scheduleEnc(); save(); go(); });
+  document.querySelectorAll('[data-reg]').forEach(b => b.onclick = () => { S.region = b.dataset.reg; delete S.ow; if (!S.visited.includes(S.region)) S.visited.push(S.region); S.loc = 'wild'; scheduleEnc(); save(); go(); });
   wireShops(); wireGear();
 }
 function sellPrice(name) { if (WPN[name] && WPN[name].sell) return WPN[name].sell; const p = WPN[name] ? WPN[name].price : ARMOUR[name] ? ARMOUR[name].price : SPELLS[name] ? SPELLS[name].price : 0; return Math.max(1, Math.floor(p * .15)); }

@@ -48,7 +48,7 @@ async def main():
         # Build 119: the prologue. A new quest opens on the storm scene (no party screen first) with Odran, Rhovik,
         # Veyra and Borska at level 5; the courtyard swaps two for the Elf and Cleric; then Raise Your Party at level 1. Its monsters never roam.
         await pg.click('[data-q-new]'); await pg.wait_for_timeout(400)
-        P = await pg.evaluate("({scene: !!document.querySelector('.pro-stage svg'), party: S.party.map(h => h.name + ':' + h.cls + ':' + h.level).join(), stage: S.prologue && S.prologue.stage})")
+        P = await pg.evaluate("({scene: !!document.querySelector('.pro-stage .pro-cam img'), party: S.party.map(h => h.name + ':' + h.cls + ':' + h.level).join(), stage: S.prologue && S.prologue.stage})")
         check('a new quest opens on the prologue with the four guards at level 5', P['scene'] and P['stage'] == 0 and P['party'] == 'Odran:Fighter:5,Rhovik:Thief:5,Veyra:Magic User:5,Borska:Dwarf:5', str(P))
         for _ in range(3):
             await pg.click('#evSkip'); await pg.click('#proNext'); await pg.wait_for_timeout(1200)
@@ -89,6 +89,8 @@ async def main():
         await win()
         sink = await pg.evaluate("S.prologue && S.prologue.stage === 4 && !!document.querySelector('.pro-sinking')")
         check('the prologue ends with the castle sinking into the earth', sink)
+        await pg.wait_for_timeout(4500); fall = await pg.evaluate("new DOMMatrix(document.querySelector('.pro-sinking').style.transform).f")
+        check('the painted castle goes down behind the hill', fall > 15, f'{fall:.0f} pixels so far')
         await pg.click('#evSkip'); await pg.click('#proNext'); await pg.wait_for_timeout(400)
         back = await pg.evaluate("JSON.stringify(draft.map(h => [h.name, h.cls, h.st, h.max]))")
         check('after the prologue, Raise Your Party starts from the final four at level 1', back == keep and await pg.evaluate("!!document.querySelector('#begin') && draft.every(h => h.level === 1)"))
@@ -98,9 +100,10 @@ async def main():
         await pg.evaluate("save(); leaveQuest(); screenTitle();"); await pg.wait_for_timeout(200)
         await new_quest(pg)
         check('a new quest starts at the castle', await pg.evaluate("S && S.loc === 'castle' && !S.prologue"))
+        check('a new quest starts with enough supplies for 2 camps', await pg.evaluate("S.supplies") == 2)
 
         # every picture the game refers to must load
-        bad = await pg.evaluate("""(async () => { const all = [...Object.values(ICON).flat(), ...Object.values(HEADS), ...Object.values(FULL), ...Object.values(MONS), ...CAMP];
+        bad = await pg.evaluate("""(async () => { const all = [...Object.values(ICON).flat(), ...Object.values(HEADS), ...Object.values(FULL), ...Object.values(MONS), ...Object.values(OVERWORLD), ...Object.values(PROLOGUE_ART), ...Object.values(HERO_WALK).map(w => w.src), ...CAMP];
           const r = await Promise.all(all.map(src => new Promise(ok => { const i = new Image(); i.onload = () => ok(null); i.onerror = () => ok(src); i.src = src; })));
           return {n: all.length, bad: r.filter(Boolean)}; })()""")
         check('every picture loads', not bad['bad'], f"{bad['n']} pictures, missing {bad['bad'][:3]}")
@@ -198,6 +201,72 @@ async def main():
         G = await pg.evaluate("({early: G.early, dead: S.battle ? S.battle.foes[0].dead : true, grey: !!document.querySelector('.foe.dead')})")
         check('a monster killed by a Double Strike greys out only after the dice add up', G['early'] == 0 and G['dead'], f"{G['early']} early moments")
         await pg.evaluate("S.battle = null")
+
+        # Build 120: Supplies for camp. 5% after the first win, +5% a win, certain on the 20th, back to 5% after a find;
+        # no supplies means no rest; the first rest in a camp uses one; leaving camp while wounded asks first.
+        R = await pg.evaluate("""(() => { const r = Math.random, out = {};
+          S.supplies = 0; S.supplyN = 0; Math.random = () => .999; for (let i = 0; i < 19; i++) rollSupplies();
+          out.n19 = S.supplyN; out.s19 = S.supplies; rollSupplies(); out.s20 = S.supplies; out.n20 = S.supplyN;
+          Math.random = () => .04; rollSupplies(); out.first = S.supplies; Math.random = r;
+          S.supplies = 0; S.battle = null; S.loc = 'wild'; S.party.forEach(h => { h.dead = false; h.hp = h.max; }); enterCamp();
+          out.blocked = document.querySelector('#rest').disabled;
+          S.supplies = 2; screenCamp(); document.querySelector('#rest').click(); out.after = [S.supplies, S.campLit, S.rest.on];
+          S.rest.on = false; screenCamp(); S.party[0].hp = 1; document.querySelector('#leave').click();
+          out.warn = !!document.querySelector('#wwGo'); document.querySelector('#wwGo').click();
+          out.left = [S.loc, S.campLit]; S.party[0].hp = S.party[0].max; return out; })()""")
+        check('Supplies for camp: 100% on the 20th win, then back to 5%', R['n19'] == 19 and R['s19'] == 0 and R['s20'] == 1 and R['n20'] == 0 and R['first'] == 2, str(R))
+        check('no supplies means no rest; the first rest uses one; leaving while wounded warns first',
+              R['blocked'] and R['after'] == [1, True, True] and R['warn'] and R['left'] == ['wild', False], str(R))
+        await pg.evaluate("go()"); await pg.wait_for_timeout(300)
+        S2 = await pg.evaluate("(() => { S.loc = 'castle'; S.supplies = 3; return partyGear(); })()")
+        check('Party & Gear shows the supplies count', 'Enough supplies for 3 camps' in S2)
+
+        # Build 121: the open world. Every place, spawn point and the way east can be walked to; walking up to a place opens its
+        # scroll; touching a group starts its fight; beaten groups go, fled ones stay; the camp and the thorns follow the story.
+        await pg.evaluate("document.querySelectorAll('.modal').forEach(m => m.remove()); S.battle = null; S.event = null; S.region = 'road'; S.loc = 'wild'; delete S.ow; S.owSeen = []; S.loreEver = []; S.events = {}; S.uniquesFound = []; S.party.forEach(h => { h.dead = false; h.hp = h.max; }); go(); OW.safe = 1e9")
+        await pg.wait_for_timeout(700)
+        F = await pg.evaluate("""(() => { const M = owMap(), seen = new Set(), st = 8, key = (x, y) => x + ',' + y, flood = () => { seen.clear(); const q = [[Math.round(S.ow.x / st), Math.round(S.ow.y / st)]]; seen.add(key(...q[0]));
+            while (q.length) { const [x, y] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = key(x + a, y + b); if (!seen.has(k) && !owBlocked((x + a) * st, (y + b) * st)) { seen.add(k); q.push([x + a, y + b]); } } } };
+          const near = (px, py, r) => [...seen].some(k => { const [x, y] = k.split(',').map(Number); return Math.hypot(x * st - px, (y * st - py) * 1.2) < r; });
+          flood(); const lost = M.places.filter(p => !near((p[1] + .5) * TILE, (p[2] + .8) * TILE, p[3] === 'exit' ? 58 : 36)).map(p => p[0]).concat(M.spawns.filter(p => !near((p[0] + .5) * TILE, (p[1] + .5) * TILE, 9)).map(p => 'spawn ' + p));
+          const shut = !near(owEast() - 24, 35.5 * TILE, 9); S.events.beastcamp = true; flood(); const open = near(owEast() - 24, 35.5 * TILE, 12); S.events.beastcamp = false;
+          return {lost, shut, open, gate: near(7.5 * TILE, 40.6 * TILE, 9), rows: M.rows.every(r => r.length === M.rows[0].length), ground: OW_IMG.ground.width === owEast() && OW_IMG.ground.height === M.rows.length * TILE}; })()""")
+        check('every place on the Old Road can be walked to', not F['lost'] and F['gate'] and F['rows'] and F['ground'], str(F))
+        check('the thorns block the way to Bramblewood until the camp is beaten', F['shut'] and F['open'])
+        x0 = await pg.evaluate("S.ow.x"); await pg.keyboard.down('ArrowRight'); await pg.wait_for_timeout(700); await pg.keyboard.up('ArrowRight')
+        x1 = await pg.evaluate("S.ow.x"); check('the arrow keys walk the party', x1 > x0 + 25, f'{x1 - x0:.0f} pixels')
+        bx = await pg.locator('#owMap').bounding_box(); await pg.mouse.move(bx['x'] + 30, bx['y'] + bx['height'] * .55); await pg.mouse.down(); await pg.wait_for_timeout(500); await pg.mouse.up()
+        check('press and hold on the map walks the party', await pg.evaluate("S.ow.x") < x1 - 15)
+        put = lambda x, y: f"S.ow.foes = []; S.ow.x = {x} * TILE; S.ow.y = {y} * TILE; OW.near = null;"
+        await pg.evaluate(put(28.5, 39.6)); await pg.wait_for_timeout(300)
+        L = await pg.evaluate("({ev: S.event, scroll: !!$('#evScroll'), lore: S.loreEver.join()})")
+        check('walking up to the milestone opens its scroll', L['scroll'] and L['ev'] == {'id': 'lore', 'n': 0} and L['lore'] == '0', str(L))
+        await pg.click('#evSkip'); await pg.click('#evOn'); await pg.wait_for_timeout(300)
+        check('Carry on returns to the same spot on the map', await pg.evaluate("!!OW && !S.event && Math.abs(S.ow.x - 28.5 * TILE) < 3"))
+        await pg.evaluate(put(56.5, 45)); await pg.wait_for_timeout(250); c1 = await pg.evaluate("!S.event && $('#owSay').textContent")
+        await pg.evaluate(put(79.5, 56.9)); await pg.wait_for_timeout(250)
+        check('the burnt-out cart only opens its scroll the second time it is met', bool(c1) and await pg.evaluate("S.event && S.event.n === 7"), str(c1))
+        await pg.evaluate("S.event = null; go(); OW.safe = 0; S.ow.x = 22 * TILE; S.ow.y = 40.5 * TILE; S.ow.foes = [owGroup([22, 40])]; window.GR = S.ow.foes[0].picked.map(f => f.name).join();"); await pg.wait_for_timeout(1500)
+        E = await pg.evaluate("({ph: S.battle && S.battle.phase, same: S.battle && S.battle.foes.map(f => f.name).join() === GR})")
+        check('touching a group opens Monsters approach with that same group', E['ph'] == 'encounter' and E['same'], str(E))
+        FL = await pg.evaluate("(() => { const r = Math.random; Math.random = () => 0; tryFlee(S.party[0]); Math.random = r; document.querySelector('.modal [data-close]').click(); const a = [S.ow.foes.length, S.ow.foes[0] && S.ow.foes[0].calm > 0]; S.ow.fight = 0; go(); return [...a, S.ow.foes.length]; })()")
+        check('a group the party fled from stays and loses the trail; a beaten group is gone', FL == [1, True, 0], str(FL))
+        cold = await pg.evaluate("S.loreEver = [0,1,2,3,4,5]; S.party[0].level = 2; owCampReady()")
+        await pg.evaluate("S.loreEver.push(6); go(); " + put(115.5, 33.3)); await pg.wait_for_timeout(300)
+        check('the Beastman camp waits for 7 lore entries and a level 2 hero', not cold and await pg.evaluate("S.event && S.event.id === 'beastcamp'"))
+        await pg.evaluate("S.event = null; S.events.beastcamp = true; go(); OW.safe = 1e9; " + put(122.8, 35.6)); await pg.keyboard.down('ArrowRight'); await pg.wait_for_timeout(1200); await pg.keyboard.up('ArrowRight')
+        check('past the thorns the road leads into Bramblewood', await pg.evaluate("S.region === 'wood' && !!$('#explore')"))
+        await pg.evaluate("S.region = 'road'; S.party[0].level = 1; go(); OW.safe = 1e9; " + put(7.5, 41.6)); await pg.keyboard.down('ArrowUp'); await pg.wait_for_timeout(900); await pg.keyboard.up('ArrowUp')
+        check('walking through the gate goes home to the castle', await pg.evaluate("S.loc") == 'castle')
+        # The pace Paul asked for on 25 Dec: chases at well under the party's speed, and a save from the first, smaller map starts again at the gate.
+        PC = await pg.evaluate("(() => { S.loc = 'wild'; S.ow = {area: 'road', x: 900, y: 500, dir: 'down', foes: [], walked: 0}; go(); return [Math.max(OW_SPEED.chase, OW_SPEED.beast) <= OW_SPEED.hero * .6, S.ow.wide === owEast(), S.ow.foes.length > 5]; })()")
+        check('monsters are far slower than the party, and saves from the smaller map restart at the gate', all(PC), str(PC))
+        SO = await pg.evaluate("(() => { S.loc = 'wild'; S.region = 'road'; S.battle = null; S.event = null; go(); const seen = new Set(), was = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (i, ...a) { const k = Object.keys(OW_IMG).find(k => /^(hero|walk)-/.test(k) && OW_IMG[k] === i); if (k) seen.add(k); return was.call(this, i, ...a); }; owDraw(OW); CanvasRenderingContext2D.prototype.drawImage = was; const home = !!$('#home'); S.event = {id: 'lore', n: 0}; screenEvent(); const ev = !!$('#evHome'); S.event = null; S.region = 'wood'; go(); const wood = !!$('#home'); S.region = 'road'; return [[...seen].sort().join(), home, ev, wood]; })()")
+        check('only the leader is on the map, with no castle button there; Bramblewood keeps its button', SO == ['walk-fighter', False, False, True], str(SO))
+        LD = await pg.evaluate("(() => { const was = S.party.slice(), who = () => owSeenHeroes().map(h => h.cls).join(), D = was.find(h => h.cls === 'Dwarf'), F = was.find(h => h.cls === 'Fighter'); S.party = [D, F]; const a = who(); S.party = [F, D]; const b = who(); F.dead = true; const c = who(); F.dead = false; S.party = was; return [a, b, c]; })()")
+        check('the Dwarf shows when he leads, the Fighter when he leads, and the next one up if the leader falls', LD == ['Dwarf', 'Fighter', 'Dwarf'], str(LD))
+        O2 = await pg.evaluate("(() => { S.loc = 'wild'; delete S.ow; S.events = {stash: 2}; go(); return [owStashes().join(), !!OW, S.ow.foes.length]; })()")
+        check('older quests land at the gate with their opened caches still open', O2[0] == '0,1' and O2[1] and O2[2] > 5, str(O2))
 
         # Build 118: a damage spell's cry and cast sound come after its dice have landed, never while they roll
         for sp in ['Magic Missile', 'Fireball', 'Lightning Bolt']:

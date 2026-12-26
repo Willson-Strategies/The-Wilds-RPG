@@ -11,7 +11,7 @@ const PRO_HELP = [['Elf', 'Ithrel'], ['Cleric', 'Brother Hale']];
 function newQuestPrologue(n) {   // a new quest: straight into the prologue, no party screen first
   QUEST = n; DRAFT_ST = {};
   const party = PRO_PARTY.map(([c, nm]) => makeHero(c, nm));
-  S = {party, gold: startGold(party), inv: [], clock: 8 * 60, loc: 'castle', region: 'road', visited: ['road'], nextEnc: 0, log: [], battle: null, wildHours: 0, quest: QUEST, b79: true, b80: true};
+  S = {party, gold: startGold(party), inv: [], clock: 8 * 60, loc: 'castle', region: 'road', visited: ['road'], nextEnc: 0, log: [], battle: null, wildHours: 0, quest: QUEST, b79: true, b80: true, supplies: 2};   // Build 120: every new quest sets out with supplies for 2 camps
   beginPrologue(); save(); go(); window.scrollTo({top: 0});
 }
 const PRO_FOES = ['Goblin', 'Goblin', 'Goblin', 'Orc'];
@@ -52,7 +52,7 @@ const PRO_SCENES = [
     <p>When the dust settles, the castle is gone.</p>
     <p class="note">The prologue is over. Now raise the party who will set out on the quest. Every hero begins at level 1.</p>`, btn: 'Raise your party'},
 ];
-let PRO_PICK = [];
+let PRO_PICK = [], PRO_LOADED = false;
 function screenPrologue() {
   const P = S.prologue, sc = PRO_SCENES[P.stage], yard = P.stage === 3;
   const picks = yard ? `<div class="pro-picks">${S.party.map((h, i) => `<button class="pro-pick${PRO_PICK.includes(i) ? ' on' : ''}" data-pick="${i}"><img src="${HEADS[h.cls]}" alt=""><span><b>${esc(h.name)}</b><i>${h.cls} · Level ${h.level}</i></span><em>Stays at the gate</em></button>`).join('')}</div>
@@ -62,6 +62,7 @@ function screenPrologue() {
     <div class="scroll" id="evScroll"><h2>${sc.title}</h2><div class="type">${sc.text}</div><button class="ev-skip" id="evSkip">Skip</button></div>
     <div class="ev-acts" style="margin-top:14px">${picks}<div class="row" style="gap:10px"><button class="btn red" id="proNext" ${yard && PRO_PICK.length !== 2 ? 'disabled' : ''}>${sc.btn}</button>${P.stage < 4 ? '<button class="btn" id="proSkip">Skip the prologue</button>' : ''}</div></div></div>`;
   proSky(P.stage);
+  if (!PRO_LOADED) { PRO_LOADED = true; Object.values(PROLOGUE_ART).forEach(u => { new Image().src = u; }); }   // the later scenes are ready before they are needed
   startScroll();
   if (P.stage === 4) proQuake();
   document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
@@ -118,83 +119,55 @@ const _victory = victory, _defeat = defeat;
 victory = function () { return S && S.battle && S.battle.boss === 'prologue' ? prologueWon() : _victory.apply(this, arguments); };
 defeat = function () { return S && S.battle && S.battle.boss === 'prologue' ? prologueLost() : _defeat.apply(this, arguments); };
 
-/* ---- the art: silhouettes against a stormy sky, lit by the lightning ---- */
-const PK = '#07080c';
-const proFig = {   // each drawn standing on (0,0), about 100 units tall, facing the viewer
-  goblin: (c = PK) => `<g fill="${c}" stroke="${c}" stroke-linecap="round"><path d="M-8 0l3-22M8 0l-2-22" stroke-width="7"/><ellipse cx="0" cy="-38" rx="13" ry="17" transform="rotate(8 0 -38)"/>
-    <path d="M-10-46l-12 20M10-48l16-18" stroke-width="6"/><path d="M26-66l10-26" stroke-width="3"/><circle cx="2" cy="-60" r="10"/><path d="M-6-63l-22-11 13 15zM10-63l22-11-13 15z"/><g fill="#e8c040" stroke="none"><circle cx="-2" cy="-62" r="1.6"/><circle cx="6" cy="-62" r="1.6"/></g></g>`,
-  orc: (c = PK) => `<g fill="${c}" stroke="${c}" stroke-linecap="round"><path d="M-14 0l4-34M14 0l-4-34" stroke-width="13"/><path d="M-22-38h44l-4 10h-36z"/><ellipse cx="0" cy="-62" rx="30" ry="26"/>
-    <circle cx="-30" cy="-78" r="11"/><path d="M-30-74l-10 34M30-76l18-30" stroke-width="12"/><path d="M44-104l-6-30 22-4 6 28z"/><circle cx="0" cy="-90" r="12"/><g fill="#d8401e" stroke="none"><circle cx="-4" cy="-92" r="1.8"/><circle cx="4" cy="-92" r="1.8"/></g></g>`,
-  guard: (c = PK) => `<g fill="${c}" stroke="${c}" stroke-linecap="round"><path d="M-6 0l2-30M6 0l-2-30" stroke-width="7"/><path d="M-12-30h24l-3-36h-18z"/><circle cx="0" cy="-74" r="8"/><path d="M-9-76h18l-9-12z"/>
-    <path d="M16-2v-104" stroke-width="3"/><path d="M13-106l3-10 3 10z"/><ellipse cx="-12" cy="-50" rx="10" ry="16"/></g>`,
-  duke: (c = PK) => `<g fill="${c}" stroke="${c}" stroke-linecap="round"><path class="pro-cloak" d="M-10-78C-30-60-44-30-58 2l40-4 4-60z"/><path d="M-7 0l2-34M7 0l-1-34" stroke-width="8"/><path d="M-15-34h30l-4-44h-22z"/>
-    <circle cx="0" cy="-86" r="9"/><path d="M-8-92l3-8 3 5 2-6 2 6 3-5 3 8z"/><path d="M12-74l18-24" stroke-width="7"/><path d="M28-96l16-46" stroke-width="3.5"/><path d="M24-98h12" stroke-width="3"/></g>`,
-  elf: (c = PK) => `<g fill="${c}" stroke="${c}" stroke-linecap="round"><path d="M-6 0l4-34M8 0l-2-34" stroke-width="6"/><path d="M-11-34h22l-4-36h-14z"/><circle cx="0" cy="-80" r="8"/>
-    <path d="M-7-82l-12-8 7 10zM7-82l12-8-7 10z"/><path d="M-8-84c-4 10-2 22-6 30M8-84c2 10 0 20 4 28" stroke-width="3" fill="none"/>
-    <g class="pro-thrust"><path d="M10-62l20-6" stroke-width="5"/><path d="M-10-66L66-82" stroke-width="3"/><path d="M64-86l12 3-10 6z"/></g></g>`,
-  cleric: (c = PK) => `<g fill="${c}" stroke="${c}" stroke-linecap="round"><circle class="pro-holy" cx="22" cy="-104" r="16" fill="#ffe08a" stroke="none" opacity=".75"/><path d="M-16 0l6-70h20l6 70z"/>
-    <path d="M-10-72q10-24 20 0z"/><circle cx="0" cy="-74" r="9"/><path d="M-11-70q11-22 22 0" stroke-width="4" fill="none"/>
-    <path d="M8-60l14-38" stroke-width="5"/><circle cx="22" cy="-104" r="7"/><path d="M-8-58l-14 22" stroke-width="5"/></g>`,
-  giantorc: (c = PK) => `<g fill="${c}" stroke="${c}" stroke-linecap="round"><path d="M-16 0l5-36M16 0l-5-36" stroke-width="15"/><path d="M-26-40h52l-5 12h-42z"/><ellipse cx="0" cy="-66" rx="34" ry="30"/>
-    <circle cx="0" cy="-100" r="13"/><path d="M-6-97l-3 6M6-97l3 6" stroke="#e2d6b6" stroke-width="2.5"/><g fill="#d8401e" stroke="none"><circle cx="-5" cy="-103" r="2"/><circle cx="5" cy="-103" r="2"/></g>
-    <path d="M-32-80l-14 36" stroke-width="13"/><g class="pro-club"><path d="M32-82l16-26" stroke-width="13"/><path d="M44-104L66-170" stroke-width="15"/><circle cx="68" cy="-176" r="13"/><path d="M58-150l-8-4M66-136l8-2" stroke-width="4"/></g></g>`,
-  horse: (c = PK) => `<path fill="${c}" d="M-26 0L-18 0L-14-30L-6-48L2-30L4 0L12 0L10-34L14-56L34-84L52-88L64-76L60-70L50-78L42-76L46-96L60-104L70-94L66-90L58-96L48-98L46-110L66-118L80-120L86-126L80-136L62-148L54-160L50-154L46-162L40-152L36-150L32-142L26-138L22-128L14-122L8-112L-4-98L-24-80L-34-66Q-52-58-62-20L-54-28L-50-18L-44-40L-38-48L-36-36L-26-20Z"/>`,
-  horsehead: (c = PK) => `<path fill="${c}" d="M-30 0L-26-40Q-20-70 0-86L4-100L9-89L15-98L17-84L40-62L56-44L54-35L40-36L22-48L12-44L8-20L10 0Z M-22-46L-30-56L-24-60L-16-70L-20-74L-8-80Z"/>`,
+/* ---- the art: Paul's paintings (Build 122), filmed by a slow camera. ----
+   Each picture is square; the camera looks at part of it and drifts from one framing to another.
+   from/to: [centre x, centre y, zoom] as fractions of the picture (zoom 1 = the whole width). bolt: the stretch of open sky lightning may strike in. */
+const PRO_CAM = {
+  storm: {from: [.46, .33, 1.22], to: [.54, .72, 1.02], secs: 26, bolt: [.05, .33], fire: .8},
+  duke:  {from: [.42, .74, 1.3], to: [.5, .42, 1.03], secs: 22, bolt: [.04, .24], fire: .9},
+  gate:  {from: [.5, .32, 1.18], to: [.5, .66, 1.12], secs: 16, fire: 1, embers: 34},
+  yard:  {from: [.36, .72, 1.5], to: [.52, .53, 1.02], secs: 18, bolt: [.46, .62], fire: .8, embers: 12},
+  sink:  {from: [.6, .36, 1.22], to: [.52, .5, 1.02], secs: 9, fire: 1, embers: 40},
 };
-const proAt = (x, y, s, inner, cls = '') => `<g class="${cls}" transform="translate(${x} ${y}) scale(${s})">${inner}</g>`;
-const crenel = (x0, x1, y, w = 14, gap = 12) => { let p = ''; for (let x = x0; x < x1; x += w + gap) p += `<rect x="${x}" y="${y - 12}" width="${w}" height="13"/>`; return p; };
-function proCastle(x, y, s, lit) {
-  const win = (wx, wy) => `<rect class="pro-win" x="${wx}" y="${wy}" width="5" height="9" fill="${lit}"/>`;
-  return `<g transform="translate(${x} ${y}) scale(${s})" fill="${PK}"><rect x="-150" y="-110" width="300" height="110"/>${crenel(-150, 150, -110)}
-    <rect x="-200" y="-170" width="60" height="170"/>${crenel(-200, -140, -170, 10, 7)}<path d="M-206-170h72l-36-46z"/>
-    <rect x="140" y="-160" width="56" height="160"/>${crenel(140, 196, -160, 10, 7)}<path d="M134-160h68l-34-40z"/>
-    <rect x="-46" y="-210" width="92" height="110"/>${crenel(-46, 46, -210, 12, 8)}<rect x="-10" y="-262" width="20" height="52"/><path d="M-14-262h28l-14-24z"/>
-    <path d="M0-286v-22" stroke="${PK}" stroke-width="2"/><path class="pro-flag" d="M1-308l26 6-26 6z"/>
-    ${win(-176, -140)}${win(162, -126)}${win(-20, -176)}${win(14, -176)}${win(-90, -70)}${win(80, -64)}${win(-2, -240)}</g>`;
-}
 function proArt(k) {
-  const sky = ['#020306', '#0b0f17', '#19202b'];
-  const defs = `<defs><linearGradient id="pSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".6" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient>
-    <pattern id="pStone" width="48" height="24" patternUnits="userSpaceOnUse"><rect width="48" height="24" fill="#191d26"/><path d="M0 .5h48M0 12.5h48M.5 0v12M24.5 12v12" stroke="#0e1117" stroke-width="1.5"/></pattern>
-    <radialGradient id="pLamp"><stop offset="0" stop-color="#7a4a1c"/><stop offset=".7" stop-color="#2a170a"/><stop offset="1" stop-color="#0a0605"/></radialGradient><filter id="pBlur"><feGaussianBlur stdDeviation="10"/></filter><radialGradient id="pTorch"><stop offset="0" stop-color="#ffcf6a" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a20" stop-opacity="0"/></radialGradient></defs>`;
-  const clouds = k === 'sink' ? `<g filter="url(#pBlur)" fill="#1d2431" opacity=".85"><ellipse cx="200" cy="40" rx="300" ry="60"/><ellipse cx="760" cy="30" rx="300" ry="60"/></g>`
-    : `<g class="pro-clouds" filter="url(#pBlur)" fill="#1d2431" opacity=".85"><ellipse cx="120" cy="30" rx="260" ry="60"/><ellipse cx="520" cy="10" rx="320" ry="70"/><ellipse cx="880" cy="40" rx="260" ry="60"/><ellipse cx="300" cy="90" rx="180" ry="26" fill="#283041"/><ellipse cx="760" cy="80" rx="160" ry="22" fill="#283041"/></g>`;
-  let body = '';
-  if (k === 'storm') body = `<path d="M0 410Q260 330 560 330T960 370V540H0z" fill="#0b0e14"/>${proCastle(600, 352, .95, '#d9953a')}
-    <g fill="${PK}"><path d="M0 330h340l30 34v176H0z"/><path d="M-10 338l190-82 205 82z"/></g>
-    <rect x="30" y="372" width="120" height="168" fill="url(#pLamp)"/><rect x="195" y="372" width="120" height="168" fill="url(#pLamp)"/>
-    <circle class="pro-torch" cx="90" cy="392" r="5" fill="#ffc46a"/><circle class="pro-torch" cx="255" cy="392" r="5" fill="#ffc46a"/>
-    ${proAt(84, 540, .95, `<g>${proFig.horse()}</g>`, 'pro-rear')}${proAt(250, 474, 1, `<g>${proFig.horsehead()}</g>`, 'pro-toss')}
-    <rect x="195" y="470" width="120" height="70" fill="#120c08"/><path d="M195 470h120M195 500h120" stroke="#2a1a0e" stroke-width="3"/>
-    <path d="M0 540h960v-22c-200 10-500-6-960 4z" fill="#05060a"/><ellipse cx="660" cy="522" rx="170" ry="7" fill="#9fb4d0" opacity=".12" class="pro-puddle"/>`;
-  if (k === 'duke') body = `<rect x="0" y="182" width="960" height="358" fill="url(#pStone)"/><rect x="0" y="182" width="960" height="358" fill="#05070b" opacity=".35"/><g fill="#191d26">${crenel(0, 960, 182, 26, 18)}</g>
-    <path d="M320 540l120-358h80l120 358z" fill="#0d1016"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<path d="M${436 - n * 15} ${196 + n * 44}h${88 + n * 30}" stroke="#262c38" stroke-width="5"/>`).join('')}
-    ${[110, 850].map(x => `<rect x="${x - 4}" y="240" width="8" height="70" fill="${PK}"/><circle class="pro-torch" cx="${x}" cy="232" r="46" fill="url(#pTorch)"/><path class="pro-fire" d="M${x - 7} 242q7-26 7-26q7 26 7 26z" fill="#ffb347"/>`).join('')}
-    <ellipse cx="480" cy="120" rx="150" ry="90" fill="#3a4458" opacity=".55" filter="url(#pBlur)"/>${proAt(480, 184, 1.05, proFig.duke())}
-    ${[120, 220, 320, 640, 740, 840].map((x, i) => proAt(x, 548 - (i % 2) * 8, 1.5, proFig.guard())).join('')}`;
-  if (k === 'gate') body = `<g fill="url(#pStone)"><rect x="0" y="170" width="960" height="370"/>${crenel(0, 960, 170, 30, 22)}</g><g fill="#12151c"><rect x="360" y="110" width="240" height="430"/>${crenel(360, 600, 110, 26, 16)}<rect x="320" y="90" width="60" height="450"/><rect x="580" y="90" width="60" height="450"/>${crenel(320, 380, 90, 12, 8)}${crenel(580, 640, 90, 12, 8)}</g>
-    <rect x="0" y="170" width="960" height="370" fill="#05070b" opacity=".25"/>
-    <path d="M410 540V330a70 70 0 0 1 140 0v210z" fill="#020203"/><g stroke="#151820" stroke-width="5">${[420, 444, 468, 492, 516, 540].map(x => `<path d="M${x} 300v240"/>`).join('')}<path d="M410 360h140M410 410h140M410 460h140M410 510h140"/></g>
-    ${[110, 230, 720, 850].map((x, i) => `<g stroke="#1a1d24" stroke-width="5"><path d="M${x - 20} 540L${x + 14} 150M${x + 20} 540L${x + 54} 150"/>${Array.from({length: 12}, (_, n) => { const t = n / 12, y = 540 - t * 390; return `<path d="M${x - 20 + t * 34} ${y}h40"/>`; }).join('')}</g>
-      ${proAt(x + 20 + 0.55 * 34, 330, .55 - (i % 2) * .08, i % 2 ? proFig.orc() : proFig.goblin(), 'pro-climb')}${proAt(x + 30, 230, .5, proFig.goblin(), 'pro-climb pro-climb2')}`).join('')}
-    ${proAt(180, 160, .55, proFig.goblin(), 'pro-fall')}${proAt(800, 160, .6, proFig.orc(), 'pro-fall pro-fall2')}${proAt(650, 160, .5, proFig.goblin(), 'pro-fall pro-fall3')}
-    <path d="M0 540h960v-40c-300 20-660 20-960 0z" fill="#161a22"/><ellipse cx="250" cy="528" rx="120" ry="5" fill="#9fb4d0" opacity=".14"/><ellipse cx="760" cy="522" rx="90" ry="4" fill="#9fb4d0" opacity=".14"/>
-    <g class="pro-charge">${proAt(300, 520, 1.25, proFig.goblin())}${proAt(670, 524, 1.3, proFig.goblin())}${proAt(190, 548, 1.45, proFig.goblin())}${proAt(490, 556, 1.75, proFig.orc())}</g>`;
-  if (k === 'yard') body = `<rect x="0" y="150" width="960" height="390" fill="url(#pStone)"/><rect x="0" y="150" width="960" height="390" fill="#05070b" opacity=".35"/><g fill="#191d26">${crenel(0, 960, 150, 26, 18)}</g>
-    <g fill="#0e1117"><rect x="380" y="40" width="200" height="140"/>${crenel(380, 580, 40, 16, 10)}</g><rect class="pro-win" x="440" y="80" width="6" height="12" fill="#d9953a"/><rect class="pro-win" x="510" y="80" width="6" height="12" fill="#d9953a"/>
-    ${[90, 870].map(x => `<rect x="${x - 4}" y="230" width="8" height="70" fill="${PK}"/><circle class="pro-torch" cx="${x}" cy="222" r="46" fill="url(#pTorch)"/><path class="pro-fire" d="M${x - 7} 232q7-26 7-26q7 26 7 26z" fill="#ffb347"/>`).join('')}
-    <path d="M0 540h960v-70c-300 16-660 14-960 4z" fill="#161a22"/><ellipse cx="480" cy="520" rx="200" ry="8" fill="#9fb4d0" opacity=".13"/>
-    <ellipse cx="200" cy="420" rx="70" ry="70" fill="#ffe08a" opacity=".1" filter="url(#pBlur)" class="pro-holy"/>
-    ${proAt(200, 528, 1.45, proFig.cleric())}${proAt(330, 520, 1.45, proFig.elf())}${proAt(640, 530, 2.35, proFig.giantorc())}`;
-  if (k === 'sink') body = `<clipPath id="pClip"><path d="M0 0H960V372Q700 352 480 372T0 384z"/></clipPath>
-    <ellipse cx="480" cy="250" rx="340" ry="170" fill="#33405a" opacity=".55" filter="url(#pBlur)"/>
-    <g clip-path="url(#pClip)"><g class="pro-sinking">${proCastle(480, 380, 1.05, '#d9953a')}</g></g>
-    <g class="pro-dust" filter="url(#pBlur)" fill="#3c3a38">${[220, 360, 480, 600, 740].map((x, i) => `<ellipse style="animation-delay:${1.6 + i * .5}s" cx="${x}" cy="372" rx="110" ry="46"/>`).join('')}</g>
-    <path d="M0 384Q260 370 480 372T960 372V540H0z" fill="#0b0e14"/>
-    <g class="pro-cracks" fill="none" stroke="#ff8a30" stroke-width="2" stroke-linecap="round" opacity=".85">${['M480 376l-30 40-10 50 -40 74', 'M480 376l40 34 -6 60 30 70', 'M300 382l-20 46 -50 30 -40 82', 'M660 378l26 40 60 26 30 96', 'M120 386l20 50 -30 104', 'M850 380l-24 60 20 100'].map((d, i) => `<path style="animation-delay:${1 + i * .6}s" d="${d}"/>`).join('')}</g>
-    ${[160, 300, 420, 560, 700, 820].map((x, i) => `<rect class="pro-rubble" style="animation-delay:${2 + i * .9}s" x="${x}" y="300" width="${6 + i % 3 * 3}" height="${5 + i % 2 * 4}" fill="#14171e"/>`).join('')}
-    ${proAt(430, 540, 1.2, proFig.guard())}${proAt(540, 548, 1.25, proFig.elf())}`;
-  return `<svg class="pro-svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs}<rect width="960" height="540" fill="url(#pSky)"/>${clouds}${body}</svg>`;
+  const pic = (n, c = '') => `<img class="${c}" src="${PROLOGUE_ART[n]}" alt="" draggable="false">`;
+  return `<div class="pro-cam">${k === 'sink' ? pic('sink-sky') + pic('sink-castle', 'pro-sinking') + pic('sink-front') : pic(k)}${pic(k + '-glow', 'pro-glow')}</div>`;
+}
+const proEase = t => t * t * (3 - 2 * t);
+/* Runs the camera, the firelight and (in the last scene) the castle's fall. Returns where a point of the painting is on screen, for the bolts and dust. */
+function proFilm(st, k) {
+  const C = PRO_CAM[k], cam = st.querySelector('.pro-cam'), glow = st.querySelector('.pro-glow'), castle = st.querySelector('.pro-sinking'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const t0 = performance.now(), F = {k, C, x: 0, y: 0, side: 1, fall: 0}; let go = 0, fl = .6;
+  const frame = now => {
+    if (!cam.isConnected) return;
+    const w = st.clientWidth, h = st.clientHeight, s = (now - t0) / 1000, e = still ? 1 : proEase(Math.min(1, s / C.secs)), mix = i => C.from[i] + (C.to[i] - C.from[i]) * e;
+    if (!go && st.classList.contains('pro-go')) go = now;
+    let z = mix(2) + (still ? 0 : Math.sin(s * .5) * .006) + (go ? ((now - go) / 900) ** 2 * .7 : 0), sx = 0, sy = 0;   // charging in
+    if (k === 'sink' && !still) {
+      F.fall = Math.max(0, Math.min(1, (s - 2.6) / 10.5)) ** 1.6; const sh = s < 1 ? 0 : s < 13 ? 1 : Math.max(0, 1 - (s - 13) / 2);
+      sx = Math.sin(now * .071) * 3.2 * sh; sy = Math.sin(now * .093) * 2.6 * sh; castle.style.transform = `translate(${Math.sin(now * .06) * 2 * (F.fall < 1 ? 1 : 0) - F.fall * 14}px,${F.fall * 660}px) rotate(${-F.fall * 2.2}deg)`;
+    }
+    F.side = Math.max(w, h) * z;
+    F.x = Math.min(0, Math.max(w - F.side, w / 2 - mix(0) * F.side + sx)); F.y = Math.min(0, Math.max(h - F.side, h / 2 - mix(1) * F.side + sy));
+    cam.style.transform = `translate(${F.x}px,${F.y}px) scale(${F.side / 1024})`;
+    fl += (.35 + Math.random() * .65 - fl) * .14; glow.style.opacity = still ? .4 : (fl * C.fire).toFixed(3);
+    if (!still || s < .5) requestAnimationFrame(frame);
+  };
+  frame(t0); return F;
+}
+/* Sparks from the fires, drifting smoke, and the dust the castle throws up as it goes down. */
+function proAir(F) {
+  const sparks = Array.from({length: F.C.embers || 0}, () => ({x: Math.random(), y: Math.random(), v: .05 + Math.random() * .09, p: Math.random() * 7, r: .6 + Math.random()})), puffs = [];
+  return (ctx, W, H, now, dt) => {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    sparks.forEach(p => { p.y -= p.v * dt; p.x += Math.sin(now / 700 + p.p) * .03 * dt; if (p.y < 0) { p.y = 1.02; p.x = Math.random(); } const a = Math.min(1, p.y * 1.6) * (.5 + .5 * Math.sin(now / 130 + p.p)); ctx.fillStyle = `rgba(255,${120 + 60 * a | 0},50,${.75 * a})`; const r = p.r * W / 620; ctx.fillRect(p.x * W, p.y * H, r, r * 1.5); });
+    ctx.restore();
+    if (F.k !== 'sink' || !F.fall) return;
+    if (F.fall < 1 && puffs.length < 90 && Math.random() < .55) puffs.push({x: .47 + Math.random() * .42, y: .66 + Math.random() * .05, s: .05 + Math.random() * .05, t: 0, dx: (Math.random() - .5) * .02, life: 6 + Math.random() * 6});
+    for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.t += dt; if (p.t > p.life) { puffs.splice(i, 1); continue; }
+      const k = p.t / p.life, d = devicePixelRatio > 1 ? Math.min(2, devicePixelRatio) : 1, X = (F.x + (p.x + p.dx * p.t) * F.side) * d, Y = (F.y + (p.y - p.t * .022) * F.side) * d, r = (p.s + k * .13) * F.side * d, a = Math.sin(Math.min(1, k * 1.15) * Math.PI) * .2;
+      const g = ctx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, `rgba(74,82,92,${a})`); g.addColorStop(.6, `rgba(52,58,68,${a * .55})`); g.addColorStop(1, 'rgba(40,46,56,0)'); ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2); }
+  };
 }
 /* Rain on a canvas over the scene, and lightning: a jagged bolt, a white flash, the scene lit up, thunder after. */
 let PRO_RAF = null, PRO_BOLT = null;
@@ -212,14 +185,19 @@ function proRain(cv, o) {
     drops.forEach(d => { d.y += d.v * dt * 1.6; d.x -= d.v * dt * .25; if (d.y > 1) { d.y -= 1.05; d.x = Math.random() * 1.2; } if (d.x < -.05) d.x += 1.1;
       const x = d.x * W, y = d.y * H, len = d.l * H * .045; ctx.moveTo(x, y); ctx.lineTo(x - len * .16, y + len); });
     ctx.stroke();
+    if (o.air) o.air(ctx, W, H, now, dt);
     if (PRO_BOLT && PRO_BOLT.cv === cv) { const b = PRO_BOLT, a = Math.max(0, 1 - (now - b.t) / 260); if (!a) PRO_BOLT = null; else {
-      ctx.strokeStyle = `rgba(235,240,255,${a})`; ctx.lineWidth = W / 300; ctx.shadowColor = '#a8c4ff'; ctx.shadowBlur = 18; ctx.beginPath(); b.pts.forEach(([x, y], i) => i ? ctx.lineTo(x * W, y * H) : ctx.moveTo(x * W, y * H)); ctx.stroke(); ctx.shadowBlur = 0; } }
+      ctx.strokeStyle = `rgba(235,240,255,${a})`; ctx.lineWidth = W / 300; ctx.shadowColor = '#a8c4ff'; ctx.shadowBlur = 18; b.pts.forEach((line, n) => { ctx.lineWidth = W / (n ? 900 : 380); ctx.beginPath(); line.forEach(([x, y], i) => i ? ctx.lineTo(x * W, y * H) : ctx.moveTo(x * W, y * H)); ctx.stroke(); }); ctx.shadowBlur = 0; } }
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
-function proStrike(cv, flashEl, litEl, big) {
-  if (cv) { let x = .15 + Math.random() * .7, y = 0; const pts = [[x, y]]; while (y < .45 + Math.random() * .25) { y += .04 + Math.random() * .05; x += (Math.random() - .5) * .07; pts.push([x, y]); } PRO_BOLT = {cv, pts, t: performance.now()}; }
+function proStrike(cv, flashEl, litEl, big, F) {
+  if (cv && F && F.C.bolt) {   // a forked bolt in the open sky of the painting, if the camera can see it
+    const [a, b] = F.C.bolt, w = cv.clientWidth, h = cv.clientHeight, sx = u => (F.x + u * F.side) / w, x0 = sx(a + Math.random() * (b - a)), end = (F.y + .3 * F.side) / h, lines = [];
+    const run = (x, y, to, sp) => { const p = [[x, y]]; while (y < to) { y += .02 + Math.random() * .03; x += (Math.random() - .5) * sp; p.push([x, y]); if (lines.length < 5 && Math.random() < .16) { const n = lines.length + 1; lines[n] = null; lines[n] = run(x, y, y + .08 + Math.random() * .1, sp * 1.5); } } return p; };
+    if (end > .15 && x0 > 0 && x0 < 1) { lines[0] = null; lines[0] = run(x0, 0, end, .035); PRO_BOLT = {cv, pts: lines.filter(Boolean), t: performance.now()}; }
+  }
   if (flashEl) { flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go'); }
   if (litEl) { litEl.classList.add('lit'); setTimeout(() => litEl.classList.remove('lit'), 140); setTimeout(() => litEl.classList.add('lit'), 220); setTimeout(() => litEl.classList.remove('lit'), 330); }
   proThunder(big ? 1 : .55 + Math.random() * .4, 250 + Math.random() * 1300);
@@ -228,9 +206,10 @@ let PRO_T = null;
 function proSky(stage) {
   clearTimeout(PRO_T);
   const cv = $('.pro-rain'), st = $('.pro-stage'); if (!cv) return;
-  proRain(cv, {n: stage === 4 ? 140 : 300});
+  const F = proFilm(st, PRO_SCENES[stage].art);
+  proRain(cv, {n: stage === 4 ? 150 : 280, air: proAir(F)});
   if (stage === 4) return;   // the castle sinks: no lightning, only the rumble
-  const loop = first => { PRO_T = setTimeout(() => { if (!cv.isConnected) return; proStrike(cv, $('.pro-flash'), st, first); if (stage === 0 && Math.random() < .55) setTimeout(proNeigh, 900 + Math.random() * 1500); loop(); }, first ? 700 : 3500 + Math.random() * 5500); };
+  const loop = first => { PRO_T = setTimeout(() => { if (!cv.isConnected) return; proStrike(cv, $('.pro-flash'), st, first, F); if (stage === 0 && Math.random() < .55) setTimeout(proNeigh, 900 + Math.random() * 1500); loop(); }, first ? 700 : 3500 + Math.random() * 5500); };
   loop(true);
   if (stage === 0) setTimeout(proNeigh, 2600);
 }
