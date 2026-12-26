@@ -12,8 +12,8 @@ const OW_GROUPS = 11, OW_RESPAWN = 60;                           // groups on th
 const OW_HIDDEN = [.003, 150];                                   // off the road: chance a step of something unseen, and the steps since the last one before it can happen
 const OW_GAP = 13;   // how far behind each follower walks, in steps of 3 pixels
 const owWho = h => h.cls.toLowerCase().replace(' ', '-');
-// Who is seen on the map: the living heroes whose class has a walking sheet, in marching order. Until every class has one, the rest are there unseen.
-const owSeenHeroes = () => { const up = S.party.filter(p => !p.dead), film = up.filter(p => HERO_WALK[owWho(p)]); return film.length ? film : up.slice(0, 1); };
+// Who is seen on the map: only the leader (Paul, 26 Dec). While some classes have no walking sheet, it is the first living hero in marching order who has one.
+const owSeenHeroes = () => { const up = S.party.filter(p => !p.dead), film = up.filter(p => HERO_WALK[owWho(p)]); return (film.length ? film : up).slice(0, 1); };   // take off the slice to bring the followers back
 const OW_IMG = {};
 let OW = null;   // the running map: canvas, camera, keys, followers' trail. Everything worth saving is in S.ow
 const owKeys = new Set();
@@ -227,7 +227,6 @@ function owDraw(me) {
       else { const i = I[kind]; if (i) g.drawImage(i, x - (i.width >> 1), y - i.height + 3); if (kind === 'shrine') lights.push([x, y - 10, 44]); }
     } else if (s.k === 'hero') {
       const who = owWho(s.hr), film = HERO_WALK[who], i = I[film ? 'walk-' + who : 'hero-' + who], row = s.dir === 'down' ? 0 : s.dir === 'up' ? 2 : 1, fr = me.walking ? Math.floor(me.step / 9 + s.i) % 4 : 1; shadow(x, y, film ? 15 : 11);
-      if (me.safe && Math.floor(t * 9) % 2) g.globalAlpha = .6;   // a moment's grace after a fight or a scroll
       g.save(); g.translate(x, y); if (s.dir === 'left') g.scale(-1, 1); if (film) { const q = film.idle[row] + (me.walking ? me.step / film.stride * film.n : 0); g.drawImage(i, Math.floor(q) % film.n * film.w, row * film.h, film.w, film.h, -film.w / 2, -film.foot + 2, film.w, film.h); }   // sets off from the standing pose
         else g.drawImage(i, fr * HERO_W, row * HERO_H, HERO_W, HERO_H, -HERO_W / 2, -HERO_H + 5, HERO_W, HERO_H); g.restore(); g.globalAlpha = 1;
     } else {

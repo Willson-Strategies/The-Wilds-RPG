@@ -10,6 +10,7 @@ import argparse, os, subprocess, tempfile, glob
 import cv2, numpy as np
 ap = argparse.ArgumentParser(); ap.add_argument('hero'); ap.add_argument('clips', nargs=3); ap.add_argument('--side-faces', default='left'); ap.add_argument('--height', type=int, default=60); ap.add_argument('--frames', type=int, default=16)
 ap.add_argument('--tone', type=float, default=.93, help='lower for pale outfits, which glare in the dark')
+ap.add_argument('--calm-front', default='', help='tames a front view whose arms swing too far: first,last,belt,x0,x1,hand,x2,x3 (see calm)')
 A = ap.parse_args(); ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def load(path):
@@ -29,9 +30,20 @@ def stride(al):   # the start and length of the best loop: the frame a full stri
     edge = np.array([max(a[:, 0].mean(), a[:, -1].mean()) for a in al])   # keep away from frames where the cloak leaves the shot
     best = min(((D[i, i + L] + .5 * D[min(n - 1, i + 1), min(n - 1, i + L + 1)] + .25 * edge[i:i + L].mean(), i, L) for L in range(L0 - 2, L0 + 3) for i in range(n - L)))
     return best[1], best[2]
+def calm(fr, i0, L, spec):
+    """The legs keep their own frames; head, arms and cloak rock gently between frames first and last, a stretch where the arms hang low.
+    Legs are what lies below y=belt and between x0 and x1, widening to x2-x3 below y=hand, where the hands end."""
+    first, last, belt, x0, x1, hand, x2, x3 = spec; new = {}
+    def helm(a): ys = np.where(a.max(1) > .5)[0][0]; return ys, np.average(np.arange(a.shape[1]), weights=a[ys:ys + 40].sum(0))
+    for j in range(i0, i0 + L):
+        u = int(round((first + last) / 2 - (last - first) / 2 * np.cos(2 * np.pi * (j - i0) / L))); (f, a), (g, b) = fr[j], fr[u]; (y1, c1), (y2, c2) = helm(a), helm(b)
+        M = np.float32([[1, 0, c1 - c2], [0, 1, y1 - y2]]); size = (a.shape[1], a.shape[0]); g, b = cv2.warpAffine(g, M, size, borderMode=cv2.BORDER_REPLICATE), cv2.warpAffine(b, M, size)
+        legs = np.zeros_like(a); legs[belt:hand, x0:x1] = 1; legs[hand:, x2:x3] = 1; new[j] = (f * legs[..., None] + g * (1 - legs[..., None]), a * legs + b * (1 - legs))
+    return [new.get(j, x) for j, x in enumerate(fr)]
 rows = []
 for name, path in zip(('front', 'side', 'behind'), A.clips):
     fr = [cut(i) for i in load(path)]; al = [a for _, a in fr]; i0, L = stride(al); print(name, 'stride: frames', i0, 'to', i0 + L)
+    if name == 'front' and A.calm_front: fr = calm(fr, i0, L, [int(v) for v in A.calm_front.split(',')]); al = [a for _, a in fr]
     cx = np.array([np.average(np.arange(a.shape[1]), weights=a[: a.shape[0] // 2].sum(0)) for a in al]); drift = (cx[i0 + L] - cx[i0]) / L
     ys = [np.where(al[k].max(1) > .5)[0] for k in range(i0, i0 + L)]; top, foot = np.median([y[0] for y in ys]), np.percentile([y[-1] for y in ys], 80); rows.append((name, fr, i0, L, drift, np.mean(cx[i0:i0 + L]), top, foot))
 FW, FH, FOOT = 84, A.height + 12, A.height + 6; sheet = np.zeros((FH * 3, FW * A.frames, 4), np.uint8); idle, spans = [], []

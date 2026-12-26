@@ -3,6 +3,11 @@
 Newest first. One short entry per build: what changed for the player, and why when it matters.
 Rule changes are also made in the "RPG Base line" Google Doc. The repository history has every line-by-line change.
 
+## Build 125 · 26 Dec 2026
+- **Heroes no longer flash on the map.** They blinked for a few seconds after every fight or scroll while monsters couldn't touch them. The few safe seconds are still there, without the blinking.
+- **Only the party leader is seen on the map:** the Fighter or the Dwarf, whichever is further forward in the marching order.
+- The Dwarf's arms swing less when he walks towards us.
+
 ## Build 124 · 26 Dec 2026
 - **The Dwarf walks the map too**, made from Paul's three video clips, following the Fighter in marching order. He stands properly short: 48 pixels to the Fighter's 60. Whichever of them is further forward in the marching order leads.
 - Followers now start in line behind the leader instead of on top of him, and step out to one side when the party walks up or down the map. The other classes stay unseen on the map until they have walking art.
