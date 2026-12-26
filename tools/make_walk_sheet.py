@@ -1,6 +1,6 @@
 """Turns three green-screen walking clips of one hero into the sheet the open world walks with.
 
-Usage:  python3 tools/make_walk_sheet.py fighter front.mp4 side.mp4 behind.mp4 --side-faces left     (needs ffmpeg, opencv and numpy)
+Usage:  python3 tools/make_walk_sheet.py fighter front.mp4 side.mp4 behind.mp4 --side-faces left --height 60 --tone .93     (needs ffmpeg, opencv and numpy)
 
 Each clip: the figure walks on the spot, whole body in shot, plain green behind, camera still. For each one this removes the
 green (and the green shadow), finds the stretch that loops best over one full stride, evens out any drift, and shrinks it.
@@ -9,6 +9,7 @@ Writes art/overworld/walk-<class>.png (rows: front, right, behind) and prints th
 import argparse, os, subprocess, tempfile, glob
 import cv2, numpy as np
 ap = argparse.ArgumentParser(); ap.add_argument('hero'); ap.add_argument('clips', nargs=3); ap.add_argument('--side-faces', default='left'); ap.add_argument('--height', type=int, default=60); ap.add_argument('--frames', type=int, default=16)
+ap.add_argument('--tone', type=float, default=.93, help='lower for pale outfits, which glare in the dark')
 A = ap.parse_args(); ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def load(path):
@@ -40,7 +41,7 @@ for r, (name, fr, i0, L, drift, mid, top, foot) in enumerate(rows):
         j = i0 + int(round(n * L / A.frames)); f, a = fr[j]; s = 1 / k
         pm = np.dstack([f * a[..., None], a * 255]); ox, oy = mid + drift * (j - i0) - FW / 2 * s, foot - FOOT * s     # shrink with the colour weighted by coverage, so edges stay clean
         M = np.float32([[4 * k, 0, -ox * 4 * k], [0, 4 * k, -oy * 4 * k]]); big = cv2.warpAffine(pm, M, (FW * 4, FH * 4), flags=cv2.INTER_AREA if 4 * k < 1 else cv2.INTER_LINEAR); q = cv2.resize(big, (FW, FH), interpolation=cv2.INTER_AREA)
-        ca = q[..., 3:] / 255; rgb = q[..., :3] / np.maximum(ca, .05); rgb = rgb + (rgb - cv2.GaussianBlur(rgb, (0, 0), .9)) * .55; lum = rgb.mean(2, keepdims=True); rgb = np.clip((lum + (rgb - lum) * .84) * .93, 4, 245)
+        ca = q[..., 3:] / 255; rgb = q[..., :3] / np.maximum(ca, .05); rgb = rgb + (rgb - cv2.GaussianBlur(rgb, (0, 0), .9)) * .55; lum = rgb.mean(2, keepdims=True); rgb = np.clip((lum + (rgb - lum) * .84) * A.tone, 4, 245)
         on = ca[..., 0] > .45; edge = (cv2.dilate(on.astype(np.uint8), np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], np.uint8)) > 0) & ~on; out = np.dstack([rgb, on * 255.]).astype(np.uint8); out[edge] = (7, 6, 6, 255)
         if name == 'side' and A.side_faces == 'left': out = out[:, ::-1]
         sheet[r * FH:(r + 1) * FH, n * FW:(n + 1) * FW] = out; low = on[FOOT - 9:FOOT + 2]; xs = np.where(low.any(0))[0]; gap.append(xs[-1] - xs[0] if len(xs) else 99)

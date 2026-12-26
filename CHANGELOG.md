@@ -3,6 +3,10 @@
 Newest first. One short entry per build: what changed for the player, and why when it matters.
 Rule changes are also made in the "RPG Base line" Google Doc. The repository history has every line-by-line change.
 
+## Build 124 · 26 Dec 2026
+- **The Dwarf walks the map too**, made from Paul's three video clips, following the Fighter in marching order. He stands properly short: 48 pixels to the Fighter's 60. Whichever of them is further forward in the marching order leads.
+- Followers now start in line behind the leader instead of on top of him, and step out to one side when the party walks up or down the map. The other classes stay unseen on the map until they have walking art.
+
 ## Build 123 · 25 Dec 2026
 - **The Fighter walks for real.** His map figure is made from Paul's three video clips: 16 frames to a stride, seen from the front, side and back, with a swinging cloak and steps matched to the ground he covers. He is also bigger on the map (60 pixels tall, from 47).
 - **Only the Fighter walks the map for now**, while the walking art is being made. The whole party still fights, rests and earns XP. If no Fighter is standing, the party leader is shown.

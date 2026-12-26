@@ -10,7 +10,10 @@ const OW_SPEED = {hero: 96, wander: 15, chase: 48, beast: 56};   // pixels a sec
 const OW_SEE = 5 * TILE, OW_LOSE = 7 * TILE;                      // how near a group notices the party, and how far before it gives up
 const OW_GROUPS = 11, OW_RESPAWN = 60;                           // groups on the map at once, and seconds before a beaten one is replaced (always out of sight)
 const OW_HIDDEN = [.003, 150];                                   // off the road: chance a step of something unseen, and the steps since the last one before it can happen
-const OW_SOLO = 'Fighter';   // while the walking art is being made, only this class is seen on the map (the leader, if there is none standing). Set to '' to bring the followers back
+const OW_GAP = 13;   // how far behind each follower walks, in steps of 3 pixels
+const owWho = h => h.cls.toLowerCase().replace(' ', '-');
+// Who is seen on the map: the living heroes whose class has a walking sheet, in marching order. Until every class has one, the rest are there unseen.
+const owSeenHeroes = () => { const up = S.party.filter(p => !p.dead), film = up.filter(p => HERO_WALK[owWho(p)]); return film.length ? film : up.slice(0, 1); };
 const OW_IMG = {};
 let OW = null;   // the running map: canvas, camera, keys, followers' trail. Everything worth saving is in S.ow
 const owKeys = new Set();
@@ -71,7 +74,8 @@ function screenMap() {
   </div>${roster()}</div>`;
   wireSheets(); wireWildButtons();
   const cv = $('#owMap'), me = OW = {cv, g: cv.getContext('2d'), t: 0, last: 0, safe: 4, point: null, trail: [], step: 0, near: null, spawnIn: OW_RESPAWN, saveIn: 2, dark: document.createElement('canvas'), said: ''};
-  for (let i = 0; i < 90; i++) me.trail.push({x: O.x, y: O.y, dir: O.dir});
+  const back = {down: [0, -3], up: [0, 3], left: [3, 0], right: [-3, 0]}[O.dir] || [0, 0]; let bx = O.x, by = O.y;   // the others start in line behind the leader, not on top of him
+  for (let i = 0; i < 90; i++) { me.trail.push({x: bx, y: by, dir: O.dir}); if (!owBlocked(bx + back[0], by + back[1])) { bx += back[0]; by += back[1]; } }
   owKeys.clear();
   const at = e => { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * cv.width, y: (e.clientY - r.top) / r.height * cv.height}; };
   cv.onpointerdown = e => { me.point = at(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {} cv.focus({preventScroll: true}); e.preventDefault(); };
@@ -201,7 +205,10 @@ function owDraw(me) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#070806'; g.fillRect(0, 0, w, h); g.translate(-cx, -cy);
   g.drawImage(I.ground, cx, cy, w, h, cx, cy, w, h);
   const list = me.still.filter(s => s.y > cy - 4 && s.y < cy + h + 330 && s.x > cx - 170 && s.x < cx + w + 170 && (s.k !== 'place' || owHere(s.p)));
-  const up = S.party.filter(p => !p.dead), live = OW_SOLO ? [up.find(p => p.cls === OW_SOLO) || up[0]].filter(Boolean) : up; live.forEach((hr, i) => { const p = i ? me.trail[Math.min(89, i * 8)] : O; list.push({k: 'hero', hr, i, x: p.x, y: p.y + .1 * (4 - i), dir: p.dir}); });
+  owSeenHeroes().forEach((hr, i) => { const p = i ? me.trail[Math.min(89, i * OW_GAP)] : O;
+    // going up or down, followers step out to one side (left, right, left) so they aren't hidden behind the leader
+    const F = me.flank = me.flank || [], to = i && (p.dir === 'up' || p.dir === 'down') ? (i % 2 ? -17 : 17) : 0; F[i] = F[i] === undefined ? to : F[i] + (to - F[i]) * (me.walking ? .07 : 0);
+    list.push({k: 'hero', hr, i, x: p.x + F[i], y: p.y + .1 * (4 - i), dir: p.dir}); });
   O.foes.forEach(f => list.push({k: 'foe', f, x: f.x, y: f.y}));
   list.sort((a, b) => a.y - b.y);
   const shadow = (x, y, r) => { g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(x, y, r, r * .38, 0, 0, 7); g.fill(); };
@@ -219,7 +226,7 @@ function owDraw(me) {
       else if (kind === 'thorns') for (let k = -4; k < 5; k++) g.drawImage(I.thorns, x - 34 + (k & 1) * 14, y - 52 + k * 20);
       else { const i = I[kind]; if (i) g.drawImage(i, x - (i.width >> 1), y - i.height + 3); if (kind === 'shrine') lights.push([x, y - 10, 44]); }
     } else if (s.k === 'hero') {
-      const who = s.hr.cls.toLowerCase().replace(' ', '-'), film = HERO_WALK[who], i = I[film ? 'walk-' + who : 'hero-' + who], row = s.dir === 'down' ? 0 : s.dir === 'up' ? 2 : 1, fr = me.walking ? Math.floor(me.step / 9 + s.i) % 4 : 1; shadow(x, y, film ? 15 : 11);
+      const who = owWho(s.hr), film = HERO_WALK[who], i = I[film ? 'walk-' + who : 'hero-' + who], row = s.dir === 'down' ? 0 : s.dir === 'up' ? 2 : 1, fr = me.walking ? Math.floor(me.step / 9 + s.i) % 4 : 1; shadow(x, y, film ? 15 : 11);
       if (me.safe && Math.floor(t * 9) % 2) g.globalAlpha = .6;   // a moment's grace after a fight or a scroll
       g.save(); g.translate(x, y); if (s.dir === 'left') g.scale(-1, 1); if (film) { const q = film.idle[row] + (me.walking ? me.step / film.stride * film.n : 0); g.drawImage(i, Math.floor(q) % film.n * film.w, row * film.h, film.w, film.h, -film.w / 2, -film.foot + 2, film.w, film.h); }   // sets off from the standing pose
         else g.drawImage(i, fr * HERO_W, row * HERO_H, HERO_W, HERO_H, -HERO_W / 2, -HERO_H + 5, HERO_W, HERO_H); g.restore(); g.globalAlpha = 1;
